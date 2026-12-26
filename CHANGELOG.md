@@ -2,6 +2,23 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 的结构，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.2.1] - 2026-12-26
+
+首次公开发布：图标与文档优化、可移植性加固和发布验证。
+
+### 变更
+
+- 重新设计应用图标：深墨绿圆角方块 + 正立奶油色鼠标 + 青色滚轮/侧键 + 金色星芒，配色与 Mouseloom Light/Dark 一致；`.ico` 内含 10 个尺寸（16–256px），并增加 `docs/assets/icon-montage.png` 小尺寸实拍预览。
+- `scripts/make_icon.py` 重写：生成多尺寸 ICO、512px PNG 与尺寸对比图；README 展示新图标在使用尺寸下的效果。
+- Release 构建启用静态 MSVC CRT（`.cargo/config.toml` 的 `+crt-static`），Windows 10/11 无需另装 VC++ Redistributable；导入表只依赖 Windows 自带组件。
+- 重写 README：增加下载与校验、SmartScreen/未签名说明、界面与图标设计、快捷键、验证摘要、目录结构与徽章；Cargo 包元数据加入仓库地址。
+- 新增 `docs/verification.md`（干净目录验证记录、SHA-256 与复现步骤）、`docs/troubleshooting.md`（常见问题）与版本发布说明。
+- 发布流程改为：在干净临时目录解压 Release zip → 运行其中 exe → 验证预览窗口、真实钩子、配置写入与自动启动开关。
+
+### 保留
+
+- 鼠标引擎、配置格式、GPUI Kit 界面、CLI、测试数量与 0.2.0 一致；28 项测试通过。
+
 ## [0.2.0] - 2026-12-26
 
 界面全面重构：参考 `still-gpui` 的布局与视觉语言，并迁移到 GPUI Kit 1.0。

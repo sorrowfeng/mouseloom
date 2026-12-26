@@ -3,11 +3,12 @@ members = ["crates/mouseloom-core", "crates/mouseloom-app"]
 resolver = "2"
 
 [workspace.package]
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 rust-version = "1.101"
 license = "MIT"
 authors = ["Mouseloom contributors"]
+repository = "https://github.com/sorrowfeng/mouseloom"
 
 [workspace.dependencies]
 arc-swap = "1.9"

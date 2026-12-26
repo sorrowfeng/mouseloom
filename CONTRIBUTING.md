@@ -17,6 +17,9 @@ cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all --check
 cargo run -p mouseloom -- --no-hook --config docs\examples\demo.json
+
+# 改了图标生成脚本后，重新生成图标与尺寸对比图
+python scripts/make_icon.py
 ```
 
 调试真实钩子时，推荐先使用一份一次性配置，避免在日常配置上调试：
@@ -42,6 +45,9 @@ cargo run -p mouseloom -- --config .dev\hooktest.json
 | `crates/mouseloom-app/src/backend/` | 钩子、输入合成、前台进程与运行应用枚举、自启动、单实例 |
 | `crates/mouseloom-app/src/ui.rs`、`theme.rs` | GPUI Kit 上的展示助手、主题注册与明暗切换 |
 | `themes/mouseloom.json` | Mouseloom Light / Dark 的语义 token（改编自 still-gpui 的 Still 主题） |
+| `.cargo/config.toml` | 固定 MSVC 静态 CRT，避免发布 exe 依赖 VC++ Redistributable |
+| `scripts/make_icon.py` | 生成应用 ICO、PNG 与 `docs/assets/icon-montage.png` |
+| `docs/verification.md` | 发布前的干净目录验证记录与校验值 |
 
 ## 设计约定
 
@@ -54,6 +60,8 @@ cargo run -p mouseloom -- --config .dev\hooktest.json
 - **优先使用 GPUI Kit**：优先用 `Button`、`Switch`、`Dialog`、`Command`、`Sidebar` 等组件和 `Root` 的 `open_dialog` / `push_notification`；不要再手写绝对定位的弹层状态机。界面颜色全部从 `cx.theme()` 取，不写死十六进制颜色；新颜色先加入 `themes/mouseloom.json` 的两套主题。
 - **Windows 标题栏不要直接塞可交互子元素**：GPUI Kit `TitleBar` 的子按钮位于原生拖拽命中框里，可能收不到点击。可交互内容放到 `TitleBarOverlay` 里并包在 `.occlude()` 容器中，保留 `TitleBar` 负责拖拽和窗口按钮。
 - **主题与图标资产有归属**：修改 `themes/mouseloom.json` 或引入其它 still-gpui 资产时，同步更新 `THIRD_PARTY_NOTICES.md` 与 `licenses/`。
+- **保持 exe 可移植**：不要移除 `.cargo/config.toml` 中的 `+crt-static`；否则 exe 会重新依赖 `VCRUNTIME140.dll`，在未装 VC++ Redistributable 的干净 Windows 上无法启动。改完构建配置后，至少核对 `dumpbin /dependents`。
+- **发布前先看验证报告**：按 [docs/verification.md](docs/verification.md) 的清单在干净目录跑一次解压后的 exe，而不是只证明 `target/release` 能运行。
 - **不引入网络依赖**：核心功能必须离线可用；不收集遥测。
 - **不假称已完成**：路线图与限制在 README 中明确列出；新增功能请同步更新 README 和配置参考。
 
@@ -70,7 +78,8 @@ cargo run -p mouseloom -- --config .dev\hooktest.json
    cargo test --workspace
    ```
 
-5. 开 PR 时说明：改了什么、为什么、如何手动验证，以及是否有已知限制。
+5. 改了发布相关内容时，更新 `CHANGELOG.md`、`docs/verification.md` 与对应版本的发布说明。
+6. 开 PR 时说明：改了什么、为什么、如何手动验证，以及是否有已知限制。
 
 ## 优先欢迎的贡献
 

@@ -9,6 +9,8 @@ Mouseloom 是单一可执行文件（`mouseloom.exe`），内部有两个无 I/O
 - **`mouseloom-core`**：纯逻辑。配置模型、校验、原子持久化、应用名匹配、滚动倍率与余量计算。它不知道 Win32 和 GPUI 的存在，所以测试很快，也能在任意平台上跑。
 - **`mouseloom`（编辑 `crates/mouseloom-app`）**：桌面应用。GPUI Kit 1.0 视图和状态、Windows 低级鼠标钩子、输入合成、自启动、单实例保护。
 
+发布构建通过仓库内的 `.cargo/config.toml` 启用 `target-feature=+crt-static`，把 MSVC C 运行库静态链接进 exe。这样从 GitHub Release 下载的可执行文件在干净的 Windows 10/11 上无需额外安装 VC++ Redistributable；剩余导入依赖都是 D3D11、DXGI、DirectWrite、DWM 等 Windows 自带组件。验证用的依赖检查与干净目录运行步骤见 [verification.md](verification.md)。
+
 ```text
 ┌───────────────────────────── GPUI 主线程 ─────────────────────────────┐
 │  MouseloomApp                                                        │

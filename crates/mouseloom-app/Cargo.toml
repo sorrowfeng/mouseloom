@@ -1,11 +1,12 @@
 [package]
 name = "mouseloom"
-description = "A local-first Windows mouse customizer built with Rust and GPUI"
+description = "A local-first Windows mouse customizer built with Rust and GPUI Kit"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
+repository.workspace = true
 publish = false
 
 [[bin]]

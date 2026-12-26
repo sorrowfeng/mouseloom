@@ -1,0 +1,6 @@
+# Build a self-contained Windows executable. Static MSVC CRT avoids requiring
+# the VC++ 2015-2022 Redistributable on the target machine; the remaining DLLs
+# are Windows inbox components (D3D11, DXGI, DWM, DirectWrite, UCRT inbox,
+# etc.). See docs/verification.md for the clean-directory test.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
