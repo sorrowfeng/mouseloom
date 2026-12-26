@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "enabled": true,
+  "settings": {
+    "scrolling": {
+      "reverse_vertical": true,
+      "reverse_horizontal": false,
+      "speed": 1.25
+    },
+    "buttons": {
+      "middle": "paste",
+      "back": "copy",
+      "forward": "default"
+    }
+  },
+  "profiles": [
+    {
+      "id": "chrome-demo",
+      "name": "Chrome",
+      "apps": ["chrome.exe"],
+      "settings": {
+        "scrolling": {
+          "reverse_vertical": true,
+          "reverse_horizontal": false,
+          "speed": 1.0
+        },
+        "buttons": {
+          "middle": "paste",
+          "back": "default",
+          "forward": "default"
+        }
+      }
+    },
+    {
+      "id": "vscode-demo",
+      "name": "VS Code",
+      "apps": ["code.exe"],
+      "settings": {
+        "scrolling": {
+          "reverse_vertical": false,
+          "reverse_horizontal": true,
+          "speed": 1.25
+        },
+        "buttons": {
+          "middle": "find",
+          "back": "copy",
+          "forward": "play_pause"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+[package]
+name = "mouseloom"
+description = "A local-first Windows mouse customizer built with Rust and GPUI"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+publish = false
+
+[[bin]]
+name = "mouseloom"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+gpui.workspace = true
+gpui_platform.workspace = true
+mouseloom-core = { path = "../mouseloom-core" }
+serde_json.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(target_os = "windows")'.dependencies]
+arc-swap.workspace = true
+parking_lot.workspace = true
+winreg.workspace = true
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(target_os = "windows")'.build-dependencies]
+winresource.workspace = true
+
+[dev-dependencies]
+tempfile = "3.26"

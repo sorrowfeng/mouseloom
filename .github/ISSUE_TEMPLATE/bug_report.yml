@@ -1,0 +1,62 @@
+name: 问题报告
+description: 报告一个可复现的 bug
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！请先确认你没有在 issue 中粘贴任何敏感信息。安全问题请不要公开提交，见 SECURITY.md。
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 发生了什么？
+      description: 描述实际行为与预期行为。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 我使用的是……
+        2. 我在滚轮/按键页设置了……
+        3. 切换到某程序后……
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Mouseloom 版本
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows 版本
+      placeholder: "Windows 11 24H2 (22631) / Windows 10 22H2 (19045)"
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: 启动方式
+      options:
+        - 正常运行（使用真实鼠标钩子）
+        - 预览模式（--no-hook）
+        - 开机自启动（--minimized）
+    validations:
+      required: true
+  - type: textarea
+    id: config
+    attributes:
+      label: 相关配置（可脱敏）
+      description: 请去掉个人路径或应用名；没有也可以留空。
+      render: json
+  - type: textarea
+    id: logs
+    attributes:
+      label: 补充信息
+      description: 例如鼠标型号、前台程序、是否以管理员身份运行、debug 构建下的 MOUSELOOM_TRACE 日志（可脱敏）。
+

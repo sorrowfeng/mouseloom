@@ -1,0 +1,52 @@
+//! A named kernel mutex keeps two GUI instances from fighting over the mouse.
+
+use std::sync::OnceLock;
+
+use windows::Win32::Foundation::{CloseHandle, ERROR_ALREADY_EXISTS, GetLastError};
+use windows::Win32::System::Threading::CreateMutexW;
+use windows::Win32::UI::WindowsAndMessaging::{MB_ICONINFORMATION, MB_OK, MessageBoxW};
+use windows::core::w;
+
+/// Keep the mutex handle open for the whole process lifetime.
+static INSTANCE_MUTEX: OnceLock<usize> = OnceLock::new();
+
+/// Returns `false` when another Mouseloom instance already owns the mutex.
+///
+/// Failure to create the mutex fails open: a missing single-instance guard is
+/// preferable to refusing to launch on a restricted desktop.
+pub fn acquire_single_instance() -> bool {
+    // SAFETY: the name is a static, NUL-terminated UTF-16 string and the
+    // security descriptor is deliberately left as the default.
+    let Ok(handle) = (unsafe { CreateMutexW(None, false, w!("Local\\Mouseloom.SingleInstance")) })
+    else {
+        return true;
+    };
+
+    // SAFETY: CreateMutexW sets the last error before returning.
+    let already_exists = unsafe { GetLastError() } == ERROR_ALREADY_EXISTS;
+    if already_exists {
+        unsafe {
+            let _ = CloseHandle(handle);
+        }
+        return false;
+    }
+
+    // The raw handle is intentionally never closed separately: storing it in a
+    // process-lifetime OnceLock keeps the mutex alive until process teardown,
+    // at which point the kernel closes it.
+    let _ = INSTANCE_MUTEX.set(handle.0 as usize);
+    true
+}
+
+/// Explain why a second launch exited instead of opening a duplicate window.
+pub fn show_already_running() {
+    // SAFETY: both strings are static NUL-terminated UTF-16 literals.
+    unsafe {
+        let _ = MessageBoxW(
+            None,
+            w!("Mouseloom 已经在运行。\n\n请切换到已经打开的主窗口，或先完全退出它再重新启动。"),
+            w!("Mouseloom"),
+            MB_OK | MB_ICONINFORMATION,
+        );
+    }
+}
