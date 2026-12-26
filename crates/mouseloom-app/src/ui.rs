@@ -1,282 +1,204 @@
-//! Small, stateless building blocks shared by the views.
+//! Small application-level presentation helpers composed from GPUI Kit
+//! primitives and semantic theme tokens. No colors are hard-coded here, so
+//! every card follows both Mouseloom Light and Mouseloom Dark.
 
-use gpui::prelude::*;
-use gpui::{
-    App, ClickEvent, Div, ElementId, FontWeight, IntoElement, SharedString, Stateful, Window, div,
-    px, rgb, rgba, svg,
-};
+use gpui_kit::assets::IconName;
+use gpui_kit::component::*;
+use gpui_kit::*;
 
-use crate::theme::color;
-
-pub const ICON_OVERVIEW: &[u8] = include_bytes!("../assets/icons/overview.svg");
-pub const ICON_SCROLL: &[u8] = include_bytes!("../assets/icons/scroll.svg");
-pub const ICON_BUTTONS: &[u8] = include_bytes!("../assets/icons/buttons.svg");
-pub const ICON_LAYERS: &[u8] = include_bytes!("../assets/icons/layers.svg");
-pub const ICON_SETTINGS: &[u8] = include_bytes!("../assets/icons/settings.svg");
-pub const ICON_MOUSE: &[u8] = include_bytes!("../assets/icons/mouse.svg");
-pub const ICON_POWER: &[u8] = include_bytes!("../assets/icons/power.svg");
-pub const ICON_CHEVRON_RIGHT: &[u8] = include_bytes!("../assets/icons/chevron-right.svg");
-pub const ICON_ARROW_RIGHT: &[u8] = include_bytes!("../assets/icons/arrow-right.svg");
-pub const ICON_PLUS: &[u8] = include_bytes!("../assets/icons/plus.svg");
-pub const ICON_CLOSE: &[u8] = include_bytes!("../assets/icons/close.svg");
-pub const ICON_CHECK: &[u8] = include_bytes!("../assets/icons/check.svg");
-pub const ICON_TRASH: &[u8] = include_bytes!("../assets/icons/trash.svg");
-pub const ICON_FOLDER: &[u8] = include_bytes!("../assets/icons/folder.svg");
-pub const ICON_REFRESH: &[u8] = include_bytes!("../assets/icons/refresh.svg");
-pub const ICON_SPARK: &[u8] = include_bytes!("../assets/icons/spark.svg");
-pub const ICON_INFO: &[u8] = include_bytes!("../assets/icons/info.svg");
-pub const ICON_SHIELD: &[u8] = include_bytes!("../assets/icons/shield.svg");
-pub const ICON_EXTERNAL: &[u8] = include_bytes!("../assets/icons/external.svg");
-pub const ICON_TARGET: &[u8] = include_bytes!("../assets/icons/target.svg");
-/// Render one of our embedded, `currentColor`-aware line icons.
-pub fn icon(data: &'static [u8], size: f32, color: u32) -> impl IntoElement {
-    svg()
-        .size(px(size))
-        .flex_none()
-        .data(data)
-        .text_color(rgb(color))
+/// The main card surface used across Mouseloom.
+pub fn card(theme: &Theme) -> Div {
+    div()
+        .bg(theme.sidebar)
+        .border_1()
+        .border_color(theme.border)
+        .rounded(theme.radius_lg)
 }
 
-/// A rounded square tile holding an icon, used at the top of settings cards.
-pub fn icon_tile(
-    data: &'static [u8],
-    icon_color: u32,
-    tile_color: u32,
-    size: f32,
-) -> impl IntoElement {
+/// A rounded icon tile with a softly tinted background.
+pub fn icon_bubble(icon: IconName, color: Hsla) -> Div {
     div()
+        .size(px(38.))
+        .flex_shrink_0()
         .flex()
-        .flex_none()
         .items_center()
         .justify_center()
-        .size(px(size))
-        .rounded(px(size * 0.32))
-        .bg(rgb(tile_color))
-        .child(icon(data, size * 0.48, icon_color))
+        .rounded(px(12.))
+        .bg(color.opacity(0.12))
+        .text_color(color)
+        .child(Icon::new(icon).size(px(18.)))
 }
 
-/// A tiny status/feature pill.
-pub fn tag(label: impl Into<SharedString>, fg: u32, bg: u32) -> impl IntoElement {
+/// A slightly larger icon tile for empty states and cards.
+pub fn icon_tile(icon: IconName, color: Hsla, size: Pixels) -> Div {
     div()
+        .size(size)
+        .flex_shrink_0()
         .flex()
-        .flex_none()
         .items_center()
         .justify_center()
-        .h(px(24.))
-        .px(px(9.))
-        .rounded(px(8.))
-        .bg(rgb(bg))
-        .text_color(rgb(fg))
-        .text_size(px(11.))
-        .font_weight(FontWeight::MEDIUM)
-        .child(label.into())
+        .rounded(size * 0.32)
+        .bg(color.opacity(0.12))
+        .text_color(color)
+        .child(Icon::new(icon).size(size * 0.48))
 }
 
-pub fn soft_icon_tile(data: &'static [u8], tint: u32, bg: u32, size: f32) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .justify_center()
-        .size(px(size))
-        .rounded_full()
-        .bg(rgb(bg))
-        .child(icon(data, size * 0.46, tint))
-}
-
-#[derive(Clone, Copy, Debug)]
-pub enum ButtonKind {
-    /// Lime call-to-action.
-    Primary,
-    /// White card-like button with a hairline border.
-    Soft,
-    /// No chrome until hovered.
-    Ghost,
-    /// White on deep green.
-    OnDark,
-    /// Quiet destructive outline.
-    Danger,
-    /// Deep green filled action.
-    Dark,
-}
-
-/// A button with consistent height, radius, hover state and optional leading icon.
-pub fn action_button<I, F>(
-    id: I,
-    label: impl Into<SharedString>,
-    icon_data: Option<&'static [u8]>,
-    kind: ButtonKind,
-    on_click: F,
-) -> Stateful<Div>
-where
-    I: Into<ElementId>,
-    F: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
-{
+/// A small semantic pill; color carries meaning as well as the text.
+pub fn pill(label: impl Into<SharedString>, color: Hsla) -> Div {
     let label: SharedString = label.into();
-    let (fg, bg, border, hover_bg, hover_border) = match kind {
-        ButtonKind::Primary => (
-            color::INK,
-            color::LIME,
-            color::LIME,
-            color::LIME_HOVER,
-            color::LIME_HOVER,
-        ),
-        ButtonKind::Soft => (
-            color::TEXT,
-            color::SURFACE,
-            color::BORDER,
-            color::SURFACE_SOFT,
-            color::BORDER_STRONG,
-        ),
-        ButtonKind::Ghost => (
-            color::MUTED,
-            color::BG,
-            color::BG,
-            color::SURFACE_SOFT,
-            color::SURFACE_SOFT,
-        ),
-        ButtonKind::OnDark => (
-            color::CREAM,
-            color::FOREST_LIGHT,
-            0x3B6451,
-            0x2C5C47,
-            0x4E7864,
-        ),
-        ButtonKind::Danger => (
-            color::DANGER,
-            color::SURFACE,
-            color::DANGER_BORDER,
-            color::DANGER_SOFT,
-            color::DANGER_BORDER,
-        ),
-        ButtonKind::Dark => (
-            color::CREAM,
-            color::FOREST,
-            color::FOREST,
-            color::FOREST_LIGHT,
-            color::FOREST_LIGHT,
-        ),
-    };
-
-    let mut button = div()
-        .id(id)
-        .flex()
-        .flex_none()
-        .items_center()
-        .justify_center()
-        .gap(px(7.))
-        .h(px(38.))
-        .px(px(14.))
-        .rounded(px(11.))
-        .border_1()
-        .border_color(rgb(border))
-        .bg(rgb(bg))
-        .text_color(rgb(fg))
-        .text_size(px(12.5))
-        .font_weight(FontWeight::MEDIUM)
-        .whitespace_nowrap()
-        .cursor_pointer()
-        .hover(move |style| style.bg(rgb(hover_bg)).border_color(rgb(hover_border)))
-        .on_click(on_click);
-    if let Some(icon_data) = icon_data {
-        button = button.child(icon(icon_data, 15.5, fg));
-    }
-    button.child(label)
-}
-
-/// Square icon-only button for close, delete and other compact affordances.
-pub fn icon_button<I, F>(
-    id: I,
-    icon_data: &'static [u8],
-    kind: ButtonKind,
-    on_click: F,
-) -> Stateful<Div>
-where
-    I: Into<ElementId>,
-    F: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
-{
-    let opaque = |c: u32| (c << 8) | 0xFF;
-    let (fg, bg, border, hover_bg) = match kind {
-        ButtonKind::Primary => (
-            color::INK,
-            opaque(color::LIME),
-            opaque(color::LIME),
-            opaque(color::LIME_HOVER),
-        ),
-        ButtonKind::Soft => (
-            color::MUTED,
-            opaque(color::SURFACE),
-            opaque(color::BORDER),
-            opaque(color::SURFACE_SOFT),
-        ),
-        ButtonKind::Ghost => (
-            color::MUTED,
-            0xFFFFFF00,
-            0xFFFFFF00,
-            opaque(color::SURFACE_SOFT),
-        ),
-        ButtonKind::OnDark => (color::CREAM, 0xFFFFFF12, 0xFFFFFF1A, 0xFFFFFF22),
-        ButtonKind::Danger => (
-            color::DANGER,
-            0xFFFFFF00,
-            0xFFFFFF00,
-            opaque(color::DANGER_SOFT),
-        ),
-        ButtonKind::Dark => (
-            color::CREAM,
-            opaque(color::FOREST),
-            opaque(color::FOREST),
-            opaque(color::FOREST_LIGHT),
-        ),
-    };
     div()
-        .id(id)
         .flex()
-        .flex_none()
         .items_center()
-        .justify_center()
-        .size(px(34.))
-        .rounded(px(10.))
-        .border_1()
-        .border_color(rgba(border))
-        .bg(rgba(bg))
-        .cursor_pointer()
-        .hover(move |style| style.bg(rgba(hover_bg)))
-        .on_click(on_click)
-        .child(icon(icon_data, 16., fg))
-}
-
-/// A compact on/off switch. The caller owns the boolean and persistence.
-pub fn switch<I, F>(id: I, on: bool, on_click: F) -> Stateful<Div>
-where
-    I: Into<ElementId>,
-    F: Fn(&ClickEvent, &mut Window, &mut App) + 'static,
-{
-    let hover_track = if on { color::LIME } else { 0xBCC4BC };
-    div()
-        .id(id)
-        .flex()
-        .flex_none()
-        .items_center()
-        .w(px(46.))
-        .h(px(26.))
-        .px(px(3.))
         .rounded_full()
-        .cursor_pointer()
-        .when(on, |el| el.justify_end().bg(rgb(color::LIME)))
-        .when(!on, |el| el.justify_start().bg(rgb(color::SWITCH_OFF)))
-        .hover(move |style| style.bg(rgb(if on { color::LIME_HOVER } else { hover_track })))
-        .on_click(on_click)
+        .px(px(10.))
+        .py(px(4.))
+        .bg(color.opacity(0.12))
+        .text_color(color)
+        .text_xs()
+        .font_medium()
+        .whitespace_nowrap()
+        .child(label)
+}
+
+/// A status dot plus a tiny uppercase-ish label, used in dark gradient cards.
+pub fn live_label(label: impl Into<SharedString>, color: Hsla, dot: Hsla) -> Div {
+    h_flex()
+        .gap_2()
+        .items_center()
+        .child(div().size(px(8.)).rounded_full().bg(dot))
         .child(
             div()
-                .size(px(20.))
-                .rounded_full()
-                .bg(rgb(if on { color::INK } else { color::SURFACE }))
-                .shadow_sm(),
+                .text_xs()
+                .font_semibold()
+                .text_color(color)
+                .child(label.into()),
         )
 }
 
-/// Hairline divider that reads as content structure instead of chrome.
-pub fn divider() -> impl IntoElement {
-    div().w_full().h(px(1.)).flex_none().bg(rgb(color::BORDER))
+/// Shared page heading: an eyebrow, a sentence-case title and a short brief.
+pub fn page_header(
+    theme: &Theme,
+    eyebrow: &'static str,
+    title: &'static str,
+    description: &'static str,
+    trailing: impl IntoElement,
+) -> Div {
+    h_flex()
+        .justify_between()
+        .items_end()
+        .gap_4()
+        .child(
+            v_flex()
+                .gap_1()
+                .min_w(px(0.))
+                .flex_1()
+                .child(
+                    div()
+                        .text_xs()
+                        .font_semibold()
+                        .text_color(theme.primary)
+                        .child(eyebrow),
+                )
+                .child(
+                    div()
+                        .text_size(px(30.))
+                        .font_semibold()
+                        .text_color(theme.foreground)
+                        .child(title),
+                )
+                .child(
+                    div()
+                        .text_sm()
+                        .text_color(theme.muted_foreground)
+                        .child(description),
+                ),
+        )
+        .child(trailing.into_any_element())
+}
+
+/// A small label row that introduces a card section.
+pub fn section_heading(
+    theme: &Theme,
+    icon: IconName,
+    color: Hsla,
+    title: &'static str,
+    description: &'static str,
+) -> Div {
+    h_flex()
+        .gap_3()
+        .items_center()
+        .child(icon_bubble(icon, color))
+        .child(
+            v_flex()
+                .gap(px(2.))
+                .min_w(px(0.))
+                .child(
+                    div()
+                        .text_size(px(18.))
+                        .font_semibold()
+                        .text_color(theme.foreground)
+                        .child(title),
+                )
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(theme.muted_foreground)
+                        .child(description),
+                ),
+        )
+}
+
+/// Hairline divider built from the semantic border token.
+pub fn divider(theme: &Theme) -> Div {
+    div().h(px(1.)).w_full().flex_shrink_0().bg(theme.border)
+}
+
+/// A low-emphasis informational strip at the bottom of a page.
+pub fn note(theme: &Theme, icon: IconName, message: impl Into<SharedString>) -> Div {
+    h_flex()
+        .gap_2()
+        .items_center()
+        .rounded(theme.radius)
+        .bg(theme.muted)
+        .px(px(14.))
+        .py(px(10.))
+        .text_xs()
+        .text_color(theme.muted_foreground)
+        .child(Icon::new(icon).size(px(15.)).text_color(theme.primary))
+        .child(div().flex_1().child(message.into()))
+}
+
+/// Reusable one-line fact row for the overview and settings pages.
+pub fn fact_row(
+    theme: &Theme,
+    icon: IconName,
+    color: Hsla,
+    label: &'static str,
+    value: SharedString,
+) -> Div {
+    h_flex()
+        .gap_2()
+        .items_center()
+        .justify_between()
+        .py(px(5.))
+        .child(
+            h_flex()
+                .gap_2()
+                .items_center()
+                .child(icon_tile(icon, color, px(27.)))
+                .child(
+                    div()
+                        .text_xs()
+                        .text_color(theme.muted_foreground)
+                        .child(label),
+                ),
+        )
+        .child(
+            div()
+                .text_sm()
+                .font_medium()
+                .text_color(theme.foreground)
+                .whitespace_nowrap()
+                .child(value),
+        )
 }

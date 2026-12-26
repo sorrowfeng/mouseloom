@@ -7,7 +7,7 @@
 Mouseloom 是单一可执行文件（`mouseloom.exe`），内部有两个无 I/O 依赖的 Rust crate：
 
 - **`mouseloom-core`**：纯逻辑。配置模型、校验、原子持久化、应用名匹配、滚动倍率与余量计算。它不知道 Win32 和 GPUI 的存在，所以测试很快，也能在任意平台上跑。
-- **`mouseloom`（编辑 `crates/mouseloom-app`）**：桌面应用。GPUI 视图和状态、Windows 低级鼠标钩子、输入合成、自启动、单实例保护。
+- **`mouseloom`（编辑 `crates/mouseloom-app`）**：桌面应用。GPUI Kit 1.0 视图和状态、Windows 低级鼠标钩子、输入合成、自启动、单实例保护。
 
 ```text
 ┌───────────────────────────── GPUI 主线程 ─────────────────────────────┐
@@ -182,16 +182,31 @@ enum PendingPress {
 
 ## 7. 界面状态
 
-GPUI 的 `MouseloomApp` 是单一状态对象：
+界面栈为 `gpui-kit = "=1.0.0"`（通过 GPUI Kit 使用 GPUI 0.3、GPUI Component 与完整 Lucide 资产）。`gpui_kit::open_window` 用 GPUI Kit 的 `Root` 包住 `MouseloomApp`，所有对话框、通知与命令面板由 Root 管理。其视觉语言和页面结构参考 still-gpui：Still 主题的语义 token 被改编为 `themes/mouseloom.json`，界面代码只使用 `theme.primary`、`theme.muted_foreground` 等 token，不写死十六进制颜色。
+
+`MouseloomApp` 是单一状态对象：
 
 - `page`：概览/滚轮/按键/应用场景/设置；
 - `config`：唯一权威配置；
 - `edit_target`：正在编辑全局还是某个场景的 ID；
-- `modal`：动作选择器、添加应用、删除确认、重置确认之一；
 - `engine`：`Running(EngineHandle)`、`Preview` 或 `Failed(String)`；
-- `foreground_exe`：仅用于展示“当前生效”。
+- `foreground_exe`：仅用于展示“当前生效”；
+- `dark`：当前是 Mouseloom Dark 还是 Mouseloom Light（会话内状态）；
+- `sidebar_collapsed`：GPUI Kit Sidebar 的折叠状态。
 
-视图在 `app/views.rs`，弹层在 `app/overlays.rs`，都只是状态的纯函数加上事件转发。状态迁移集中在 `app/mod.rs`，例如 `set_scroll_speed`、`choose_action`、`confirm_delete_profile`。所有修改最后都经过 `commit()`。
+视图在 `src/views/{overview,scroll,buttons,profiles,settings}.rs`，侧栏在 `src/views/mod.rs`，展示助手在 `src/ui.rs`。它们只做渲染与事件转发。状态迁移集中在 `src/app.rs`，例如 `set_scroll_speed`、`choose_action`、`remove_profile`。所有修改最后都经过 `commit()`。
+
+动作选择器、应用选择器、删除确认和重置确认不在应用状态里保存“当前 modal”，而是通过 `window.open_dialog(cx, ...)` 挂到 Root；按钮的回调用 `WeakEntity<MouseloomApp>` 更新应用状态，再用 `window.push_notification` 反馈。命令面板复用 GPUI Kit 的 `Command` / `CommandState`，与页面切换、暂停/恢复规则、主题切换和添加场景共用同一套状态迁移。根视图维护 `FocusHandle` 与 `mouseloom_root` key context，快捷键在 `main.rs` 里通过 `cx.bind_keys` 绑定（`Ctrl+K`、`Ctrl+B`、`Ctrl+Shift+T`、`Ctrl+1..5` 等）。
+
+### Windows 标题栏的可点击覆盖层
+
+GPUI Kit 的 `TitleBar` 在 Windows 上通过 `window_control_area(WindowControlArea::Drag)` 把整条标题栏声明为 `HTCAPTION`。TitleBar 的直接子按钮因此仍可能被 `WM_NCHITTEST` 判为拖拽区域，点击不会到达 GPUI。Mouseloom 的处理方式是：
+
+1. `TitleBar::new()` 只负责背景、拖拽区域以及自带的最小化/最大化/关闭按钮；
+2. 侧栏开关、品牌文字、跳转按钮和主题按钮放在一个绝对定位、覆盖在 TitleBar 之上的 `TitleBarOverlay` 中；
+3. 每个可点击按钮包在 `.occlude()` 容器里。按钮的命中框会遮挡下方 TitleBar 的拖拽命中框，于是 `NCHITTEST` 返回 `HTCLIENT`，按钮收到点击；按钮以外的空白区域仍落回 TitleBar，可以拖拽窗口。
+
+这段覆盖逻辑是 Windows 专属的补充，不改变 GPUI Kit 的组件 API，也不依赖 GPUI 的内部实现。
 
 `--no-hook` 会跳过单实例、不创建 `EngineHandle`，并让概览/设置显示“预览模式 · 未安装钩子”。它和真实引擎使用同一套 UI 状态，方便在没有真实输入风险的情况下截图、调试和做界面审查。
 
@@ -213,6 +228,6 @@ GPUI 的 `MouseloomApp` 是单一状态对象：
 - `mouseloom-core` 的测试覆盖：默认值、嵌套缺省、校验与幂等、场景匹配与优先级、24 个动作的唯一性、倍率、反转、正负方向、小数余量、轴隔离、速度范围与 NaN/Inf、配置原地保存两次、非法 JSON、未来版本、损坏配置备份等。
 - `mouseloom-app` 的单元/集成测试覆盖：参数解析、配置恢复与备份、前台/滚轮/X 键解码、动作到鼠标/键盘输出的映射、修饰键释放顺序、32 位注入标签不变量。
 - 真实事件流验证（手动）：用带 `WS_EX_TOPMOST` 的 WinForms 文本框探针 + `mouse_event` 注入，验证 `120 → -180`（垂直反转 ×1.5）、`120 → +180`（水平不反转 ×1.5）、中键→`Ctrl+V` 剪贴板粘贴、XBUTTON1→Forward（探针记录 `XDOWN 2`/`XUP 2`），并观察日志确认所有合成事件都因标签而放行，没有反馈循环。
+- GPUI Kit 界面验证（手动，Windows 11）：深/浅主题切换、可折叠侧栏、标题栏“跳转到…”与主题按钮、`Ctrl+K` 命令面板的打开与运行、动作选择器（24 个动作）、应用选择器（添加场景）、移除确认对话框，以及添加/移除后的通知与配置写回。
 
-还没有自动化的 GUI 截图/点击回归测试；欢迎贡献不依赖真实用户桌面的 GPUI headless 测试方案。
-
+还没有自动化的 GUI 截图/点击回归测试；欢迎贡献不依赖真实用户桌面的 GPUI headless 测试方案（GPUI Kit 提供 `test-support` 和 `driver` 特性可供借鉴）。

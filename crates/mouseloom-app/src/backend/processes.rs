@@ -48,6 +48,8 @@ pub fn list_running_apps() -> Vec<RunningApp> {
         "searchhost.exe",
         "startmenuexperiencehost.exe",
         "shellexperiencehost.exe",
+        "applicationframehost.exe",
+        "systemsettings.exe",
     ];
     apps.retain(|app| !HIDDEN_HOSTS.contains(&app.exe.as_str()));
     apps.sort_by(|left, right| left.exe.cmp(&right.exe));

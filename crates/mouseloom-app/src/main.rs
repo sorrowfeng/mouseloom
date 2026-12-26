@@ -3,48 +3,32 @@
 #[cfg(not(target_os = "windows"))]
 compile_error!("Mouseloom currently targets Windows 10 and 11 only.");
 
+extern crate gpui_kit as gpui;
+
 mod app;
 mod backend;
 mod theme;
 mod ui;
+mod views;
 
-use std::borrow::Cow;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use gpui::{
-    App, AppContext, AssetSource, QuitMode, SharedString, Size, TaskExt, TitlebarOptions,
-    WindowBounds, WindowOptions, px, size,
-};
-use gpui_platform::application;
+use gpui_kit::component::TitleBar;
+use gpui_kit::{AppContext, KeyBinding, QuitMode, TaskExt, WindowBounds, WindowOptions, px, size};
 use mouseloom_core::{Config, load_or_init, save_config};
 
-use crate::app::{EngineSlot, MouseloomApp};
+use crate::app::{
+    APP_CONTEXT, AddProfile, EngineSlot, GoButtons, GoOverview, GoProfiles, GoScroll, GoSettings,
+    MouseloomApp, OpenPalette, Quit, ToggleSidebar, ToggleTheme,
+};
 use crate::backend::EngineHandle;
 
 const APP_NAME: &str = "Mouseloom";
-const WINDOW_WIDTH: f32 = 1220.0;
-const WINDOW_HEIGHT: f32 = 820.0;
-const MIN_WINDOW_WIDTH: f32 = 1120.0;
-const MIN_WINDOW_HEIGHT: f32 = 760.0;
-
-/// Assets embedded into the executable so a release build is a single file.
-struct EmbeddedAssets;
-
-impl AssetSource for EmbeddedAssets {
-    fn load(&self, path: &str) -> anyhow::Result<Option<Cow<'static, [u8]>>> {
-        match path {
-            "images/mouse-hero.png" => Ok(Some(Cow::Borrowed(include_bytes!(
-                "../assets/mouse-hero.png"
-            )))),
-            _ => Ok(None),
-        }
-    }
-
-    fn list(&self, _path: &str) -> anyhow::Result<Vec<SharedString>> {
-        Ok(Vec::new())
-    }
-}
+const WINDOW_WIDTH: f32 = 1320.0;
+const WINDOW_HEIGHT: f32 = 880.0;
+const MIN_WINDOW_WIDTH: f32 = 1140.0;
+const MIN_WINDOW_HEIGHT: f32 = 740.0;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 struct LaunchOptions {
@@ -78,13 +62,10 @@ fn main() {
         return;
     }
 
-    if let Err(error) = run(options) {
-        eprintln!("Mouseloom 无法启动：{error:#}");
-        std::process::exit(1);
-    }
+    run(options);
 }
 
-fn run(options: LaunchOptions) -> anyhow::Result<()> {
+fn run(options: LaunchOptions) {
     let (config, startup_notice) = load_config_or_recover(&options.config_path);
     let autostart_enabled = backend::is_autostart_enabled();
 
@@ -105,36 +86,51 @@ fn run(options: LaunchOptions) -> anyhow::Result<()> {
     let config_path = options.config_path.clone();
     let minimized = options.minimized;
 
-    application()
-        .with_assets(EmbeddedAssets)
+    gpui_kit::application()
+        .with_assets(gpui_kit::assets::AllAssets)
         .with_quit_mode(QuitMode::LastWindowClosed)
-        .run(move |cx: &mut App| {
-            let options = WindowOptions {
+        .run(move |cx| {
+            gpui_kit::init(cx);
+            theme::install(cx);
+
+            cx.bind_keys([
+                KeyBinding::new("ctrl-q", Quit, None),
+                KeyBinding::new("ctrl-k", OpenPalette, Some(APP_CONTEXT)),
+                KeyBinding::new("ctrl-b", ToggleSidebar, Some(APP_CONTEXT)),
+                KeyBinding::new("ctrl-shift-t", ToggleTheme, Some(APP_CONTEXT)),
+                KeyBinding::new("ctrl-1", GoOverview, Some(APP_CONTEXT)),
+                KeyBinding::new("ctrl-2", GoScroll, Some(APP_CONTEXT)),
+                KeyBinding::new("ctrl-3", GoButtons, Some(APP_CONTEXT)),
+                KeyBinding::new("ctrl-4", GoProfiles, Some(APP_CONTEXT)),
+                KeyBinding::new("ctrl-5", GoSettings, Some(APP_CONTEXT)),
+                KeyBinding::new("ctrl-,", GoSettings, Some(APP_CONTEXT)),
+                KeyBinding::new("ctrl-n", AddProfile, Some(APP_CONTEXT)),
+            ]);
+
+            let window_options = WindowOptions {
                 window_bounds: Some(WindowBounds::centered(
                     None,
                     size(px(WINDOW_WIDTH), px(WINDOW_HEIGHT)),
                     cx,
                 )),
-                window_min_size: Some(Size {
-                    width: px(MIN_WINDOW_WIDTH),
-                    height: px(MIN_WINDOW_HEIGHT),
-                }),
-                titlebar: Some(TitlebarOptions {
-                    title: Some(format!("{APP_NAME} · 鼠标定制工作台").into()),
-                    appears_transparent: false,
-                    traffic_light_position: None,
-                }),
-                app_id: Some("Mouseloom".to_owned()),
-                ..Default::default()
+                window_min_size: Some(size(px(MIN_WINDOW_WIDTH), px(MIN_WINDOW_HEIGHT))),
+                ..TitleBar::window_options()
             };
 
             let config = config.clone();
             let foreground_exe = foreground_exe.clone();
             let startup_notice = startup_notice.clone();
             let config_path = config_path.clone();
-            let result = cx.open_window(options, move |window, cx| {
-                let entity = cx.new(|cx| {
+            gpui_kit::open_window(window_options, cx, move |window, cx| {
+                window.set_window_title(APP_NAME);
+                if minimized {
+                    window.minimize_window();
+                } else {
+                    window.activate_window();
+                }
+                cx.new(|cx| {
                     MouseloomApp::new(
+                        window,
                         config_path.clone(),
                         config.clone(),
                         engine,
@@ -143,19 +139,14 @@ fn run(options: LaunchOptions) -> anyhow::Result<()> {
                         startup_notice.clone(),
                         cx,
                     )
-                });
-                if minimized {
-                    window.minimize_window();
-                }
-                entity
-            });
+                })
+            })
+            .detach_and_log_err(cx);
 
-            result.detach_and_log_err(cx);
             if !minimized {
                 cx.activate(true);
             }
         });
-    Ok(())
 }
 
 fn parse_args(args: impl IntoIterator<Item = String>) -> Result<LaunchOptions, String> {
@@ -205,8 +196,7 @@ fn default_config_path() -> PathBuf {
 }
 
 /// Load the config; if the file was damaged, preserve a timestamped backup
-/// before replacing it with defaults. A failed read never silently discards
-/// the user's only copy of a hand-edited configuration.
+/// before replacing it with defaults.
 fn load_config_or_recover(path: &Path) -> (Config, Option<String>) {
     match load_or_init(path) {
         Ok(config) => (config, None),

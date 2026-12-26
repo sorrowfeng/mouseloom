@@ -13,11 +13,8 @@ name = "mouseloom"
 path = "src/main.rs"
 
 [dependencies]
-anyhow.workspace = true
-gpui.workspace = true
-gpui_platform.workspace = true
+gpui-kit.workspace = true
 mouseloom-core = { path = "../mouseloom-core" }
-serde_json.workspace = true
 thiserror.workspace = true
 
 [target.'cfg(target_os = "windows")'.dependencies]

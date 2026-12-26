@@ -28,7 +28,7 @@ body:
     id: version
     attributes:
       label: Mouseloom 版本
-      placeholder: "0.1.0"
+      placeholder: "0.2.0"
     validations:
       required: true
   - type: input
@@ -59,4 +59,3 @@ body:
     attributes:
       label: 补充信息
       description: 例如鼠标型号、前台程序、是否以管理员身份运行、debug 构建下的 MOUSELOOM_TRACE 日志（可脱敏）。
-

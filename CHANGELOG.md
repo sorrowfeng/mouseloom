@@ -2,6 +2,32 @@
 
 本项目遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 的结构，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [0.2.0] - 2026-12-26
+
+界面全面重构：参考 `still-gpui` 的布局与视觉语言，并迁移到 GPUI Kit 1.0。
+
+### 变更
+
+- 应用入口依赖改为 `gpui-kit = "=1.0.0"`；界面使用 GPUI Kit 的 `Root`、`Sidebar`、`TitleBar`、`Button`、`Switch`、`Dialog`、`Command` 和完整 Lucide 图标集。
+- 全新 Mouseloom Light / Dark 主题（`themes/mouseloom.json`，token 结构与色彩改编自 still-gpui 的 Still 主题，MIT）。
+- 重构全部页面：概览渐变主卡、右侧“此刻的生效规则”卡片、三列统计卡、滚轮页、按键映射页、应用场景卡片、外观/启动/引擎/重置/关于设置区。
+- 界面弹层迁移到 GPUI Kit `Root`：动作选择器、应用选择器、移除场景与重置确认对话框，以及 GPUI Kit 通知。
+- 新增 `Ctrl+K` 命令面板（页面跳转、暂停/恢复规则、切换主题、添加场景）与键盘快捷键：`Ctrl+B`、`Ctrl+Shift+T`、`Ctrl+1..5`、`Ctrl+N`、`Ctrl+,`、`Ctrl+Q`。
+- 新增可折叠侧栏、默认深色与完整浅色主题、标题栏跳转/主题按钮。
+- Windows 上为 GPUI Kit 标题栏增加可点击内容覆盖层：保留原生拖拽与最小化/最大化/关闭按钮，同时让标题栏内的按钮可点击。
+- 应用选择器过滤 `ApplicationFrameHost` 等系统宿主，并增加“取消”按钮。
+- 新增 `THIRD_PARTY_NOTICES.md` 与许可文本；README、架构说明与贡献指南同步更新。
+- 版本号升级为 `0.2.0`。
+
+### 保留
+
+- 鼠标钩子、输入合成、配置模型、配置格式、CLI 选项与 28 项测试行为保持不变；0.1.0 的配置文件可直接使用。
+
+### 已知限制
+
+- 明暗主题的切换保留在当前会话，不写入配置。
+- 其余限制同 0.1.0。
+
 ## [0.1.0] - 2026-12-26
 
 首个公开 MVP。

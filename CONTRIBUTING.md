@@ -37,9 +37,11 @@ cargo run -p mouseloom -- --config .dev\hooktest.json
 | `crates/mouseloom-core/src/model.rs` | `Config`、`MouseSettings`、动作枚举、校验、应用名规范化 |
 | `crates/mouseloom-core/src/policy.rs` | 与平台无关的滚轮缩放与余量累计、场景匹配 |
 | `crates/mouseloom-core/src/store.rs` | 配置读取、原子保存、错误类型 |
-| `crates/mouseloom-app/src/app/` | 界面状态与状态迁移；视图和弹层在子模块中 |
+| `crates/mouseloom-app/src/app.rs` | 界面状态、状态迁移、GPUI Kit Root 对话框、命令面板、标题栏 |
+| `crates/mouseloom-app/src/views/` | 侧栏与概览 / 滚轮 / 按键 / 应用场景 / 设置页面 |
 | `crates/mouseloom-app/src/backend/` | 钩子、输入合成、前台进程与运行应用枚举、自启动、单实例 |
-| `crates/mouseloom-app/src/ui.rs`、`theme.rs` | 小型通用控件、嵌入资源、设计令牌 |
+| `crates/mouseloom-app/src/ui.rs`、`theme.rs` | GPUI Kit 上的展示助手、主题注册与明暗切换 |
+| `themes/mouseloom.json` | Mouseloom Light / Dark 的语义 token（改编自 still-gpui 的 Still 主题） |
 
 ## 设计约定
 
@@ -48,7 +50,10 @@ cargo run -p mouseloom -- --config .dev\hooktest.json
 - **不要无条件放行所有注入事件**：只放行带有我们 32 位 `dwExtraInfo` 标签的事件。直接用 `LLMHF_INJECTED` 判断会误伤远程桌面、自动化与某些虚拟机桥接输入。
 - **输入标签必须 ≤ 32 位**：Windows 在 `WH_MOUSE_LL` 回调中会把 `MOUSEINPUT.dwExtraInfo` 截断到低 32 位；这是真实事件流中验证过的约束，已有测试防止回归。
 - **不要接管左键/右键**：新增可重映射来源必须保证用户总能点击“暂停”。
-- **界面修改走状态迁移**：视图只负责渲染，修改配置统一调用 `app/mod.rs` 里的方法，以便统一校验、热更新与保存。
+- **界面修改走状态迁移**：视图只负责渲染，修改配置统一调用 `app.rs` 里的方法，以便统一校验、热更新与保存。
+- **优先使用 GPUI Kit**：优先用 `Button`、`Switch`、`Dialog`、`Command`、`Sidebar` 等组件和 `Root` 的 `open_dialog` / `push_notification`；不要再手写绝对定位的弹层状态机。界面颜色全部从 `cx.theme()` 取，不写死十六进制颜色；新颜色先加入 `themes/mouseloom.json` 的两套主题。
+- **Windows 标题栏不要直接塞可交互子元素**：GPUI Kit `TitleBar` 的子按钮位于原生拖拽命中框里，可能收不到点击。可交互内容放到 `TitleBarOverlay` 里并包在 `.occlude()` 容器中，保留 `TitleBar` 负责拖拽和窗口按钮。
+- **主题与图标资产有归属**：修改 `themes/mouseloom.json` 或引入其它 still-gpui 资产时，同步更新 `THIRD_PARTY_NOTICES.md` 与 `licenses/`。
 - **不引入网络依赖**：核心功能必须离线可用；不收集遥测。
 - **不假称已完成**：路线图与限制在 README 中明确列出；新增功能请同步更新 README 和配置参考。
 
