@@ -21,6 +21,7 @@ thiserror.workspace = true
 [target.'cfg(target_os = "windows")'.dependencies]
 arc-swap.workspace = true
 parking_lot.workspace = true
+tray-icon.workspace = true
 winreg.workspace = true
 windows = { version = "0.62", features = [
     "Win32_Foundation",

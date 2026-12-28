@@ -16,6 +16,8 @@ use mouseloom_core::{
     ActionCategory, AppProfile, ButtonAction, ButtonSource, Config, MAX_SCROLL_SPEED,
     MIN_SCROLL_SPEED, MouseSettings, save_config,
 };
+use tray_icon::menu::MenuEvent;
+use tray_icon::{MouseButton, MouseButtonState, TrayIconEvent};
 
 use crate::backend::{self, EngineHandle, RunningApp};
 use crate::icons::AppIcon;
@@ -131,6 +133,13 @@ pub(crate) enum EngineSlot {
     Failed(String),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum TrayCommand {
+    Show,
+    Minimize,
+    Quit,
+}
+
 pub struct MouseloomApp {
     pub(crate) page: Page,
     pub(crate) config: Config,
@@ -144,6 +153,8 @@ pub struct MouseloomApp {
     pub(crate) startup_notice: Option<String>,
     pub(crate) dark: bool,
     pub(crate) sidebar_collapsed: bool,
+    /// Owns the notification-area icon and keeps its popup menu alive.
+    _tray: Option<crate::tray::Tray>,
     root_focus: FocusHandle,
 }
 
@@ -159,6 +170,14 @@ impl MouseloomApp {
         startup_notice: Option<String>,
         cx: &mut Context<Self>,
     ) -> Self {
+        let tray = match crate::tray::Tray::install() {
+            Ok(tray) => Some(tray),
+            Err(error) => {
+                eprintln!("Mouseloom：{error}");
+                None
+            }
+        };
+        let has_tray = tray.is_some();
         let root_focus = cx.focus_handle();
         window.focus(&root_focus, cx);
         let mut app = Self {
@@ -174,9 +193,21 @@ impl MouseloomApp {
             startup_notice,
             dark: false,
             sidebar_collapsed: false,
+            _tray: tray,
             root_focus,
         };
         app.start_foreground_monitor(cx);
+        if has_tray {
+            app.start_tray_monitor(window, cx);
+        }
+        let weak = cx.entity().downgrade();
+        window.on_window_should_close(&*cx, move |window, cx| {
+            // Never let the native close button destroy the window outright:
+            // the user gets an explicit choice between staying in the taskbar
+            // with the mouse engine running, or quitting for real.
+            let _ = weak.update(cx, |app, cx| app.handle_close_request(window, cx));
+            false
+        });
         app
     }
 
@@ -199,6 +230,116 @@ impl MouseloomApp {
             }
         })
         .detach();
+    }
+
+    fn start_tray_monitor(&mut self, window: &Window, cx: &mut Context<Self>) {
+        let window_handle = window.window_handle();
+        cx.spawn(async move |_this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(Duration::from_millis(80))
+                    .await;
+                let mut command = None;
+
+                while let Ok(event) = TrayIconEvent::receiver().try_recv() {
+                    if matches!(
+                        event,
+                        TrayIconEvent::Click {
+                            button: MouseButton::Left,
+                            button_state: MouseButtonState::Up,
+                            ..
+                        } | TrayIconEvent::DoubleClick {
+                            button: MouseButton::Left,
+                            ..
+                        }
+                    ) {
+                        command = Some(TrayCommand::Show);
+                        break;
+                    }
+                }
+
+                while let Ok(event) = MenuEvent::receiver().try_recv() {
+                    command = match event.id().0.as_str() {
+                        crate::tray::MENU_SHOW => Some(TrayCommand::Show),
+                        crate::tray::MENU_MINIMIZE => Some(TrayCommand::Minimize),
+                        crate::tray::MENU_QUIT => Some(TrayCommand::Quit),
+                        _ => command,
+                    };
+                }
+
+                match command {
+                    Some(TrayCommand::Show) => {
+                        let _ = window_handle.update(cx, |_, window, _| window.activate_window());
+                    }
+                    Some(TrayCommand::Minimize) => {
+                        let _ = window_handle.update(cx, |_, window, _| window.minimize_window());
+                    }
+                    Some(TrayCommand::Quit) => {
+                        cx.update(|cx| cx.quit());
+                        break;
+                    }
+                    None => {}
+                }
+            }
+        })
+        .detach();
+    }
+
+    fn handle_close_request(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // A native close request can still arrive while a modal is open. Keep
+        // the existing modal instead of stacking our close-choice dialog.
+        if window.has_active_dialog(cx) {
+            return;
+        }
+        self.open_close_choice_dialog(window, cx);
+    }
+
+    fn open_close_choice_dialog(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let theme = cx.theme().clone();
+        window.open_dialog(cx, move |dialog, _, _| {
+            dialog
+                .title("关闭 Mouseloom？")
+                .w(px(550.))
+                .child(
+                    v_flex()
+                        .gap_2()
+                        .child(div().text_sm().text_color(theme.muted_foreground).child(
+                            "最小化到任务栏后，鼠标规则会在后台继续生效，任务栏按钮也会保留。",
+                        ))
+                        .child(div().text_sm().text_color(theme.muted_foreground).child(
+                            "需要重新打开或彻底退出时，可以右键任务栏通知区域的 Mouseloom 图标。",
+                        )),
+                )
+                .footer(
+                    h_flex()
+                        .justify_end()
+                        .gap_2()
+                        .child(
+                            Button::new("mouseloom-close-cancel")
+                                .outline()
+                                .label("取消")
+                                .on_click(|_, window, cx| window.close_dialog(cx)),
+                        )
+                        .child(
+                            Button::new("mouseloom-close-quit")
+                                .outline()
+                                .label("退出 Mouseloom")
+                                .on_click(|_, window, cx| {
+                                    window.close_dialog(cx);
+                                    cx.quit();
+                                }),
+                        )
+                        .child(
+                            Button::new("mouseloom-close-minimize")
+                                .primary()
+                                .label("最小化到任务栏")
+                                .on_click(|_, window, cx| {
+                                    window.close_dialog(cx);
+                                    window.minimize_window();
+                                }),
+                        ),
+                )
+        });
     }
 
     // ------------------------------------------------------------------

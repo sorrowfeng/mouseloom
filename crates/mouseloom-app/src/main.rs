@@ -9,6 +9,7 @@ mod app;
 mod backend;
 mod icons;
 mod theme;
+mod tray;
 mod ui;
 mod views;
 
@@ -182,7 +183,7 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<LaunchOptions, S
 
 fn print_help() {
     println!(
-        "{APP_NAME} {} — 本地优先的 Windows 鼠标定制工具\n\n用法：\n  mouseloom [选项]\n\n选项：\n  --config <路径>   使用指定的 JSON 配置文件（默认：%APPDATA%\\Mouseloom\\config.json）\n  --no-hook         仅打开界面做预览，不安装鼠标钩子（开发/截图用）\n  --minimized       以最小化窗口启动（开机自启动使用）\n  -h, --help        显示此帮助\n  -V, --version     显示版本\n\n提示：\n  关闭主窗口即退出 Mouseloom，同时自动卸载鼠标钩子和输入线程。\n  应用内右上角开关可随时暂停规则，不需要退出程序。",
+        "{APP_NAME} {} — 本地优先的 Windows 鼠标定制工具\n\n用法：\n  mouseloom [选项]\n\n选项：\n  --config <路径>   使用指定的 JSON 配置文件（默认：%APPDATA%\\Mouseloom\\config.json）\n  --no-hook         仅打开界面做预览，不安装鼠标钩子（开发/截图用）\n  --minimized       以最小化窗口启动（开机自启动使用）\n  -h, --help        显示此帮助\n  -V, --version     显示版本\n\n提示：\n  点击关闭按钮可以选择“最小化到任务栏”或“退出 Mouseloom”。\n  最小化后鼠标规则继续生效；在任务栏通知区域的 Mouseloom 图标上右键\n  可以选择“打开 Mouseloom”“最小化到任务栏”或“退出 Mouseloom”。\n  只有“退出 Mouseloom”或 Ctrl+Q 才会卸载鼠标钩子和输入线程。",
         env!("CARGO_PKG_VERSION")
     );
 }

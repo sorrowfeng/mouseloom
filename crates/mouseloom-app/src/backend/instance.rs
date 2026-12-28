@@ -2,7 +2,7 @@
 
 use std::sync::OnceLock;
 
-use windows::Win32::Foundation::{CloseHandle, ERROR_ALREADY_EXISTS, GetLastError};
+use windows::Win32::Foundation::{CloseHandle, ERROR_ALREADY_EXISTS, GetLastError, HANDLE};
 use windows::Win32::System::Threading::CreateMutexW;
 use windows::Win32::UI::WindowsAndMessaging::{MB_ICONINFORMATION, MB_OK, MessageBoxW};
 use windows::core::w;
@@ -17,8 +17,7 @@ static INSTANCE_MUTEX: OnceLock<usize> = OnceLock::new();
 pub fn acquire_single_instance() -> bool {
     // SAFETY: the name is a static, NUL-terminated UTF-16 string and the
     // security descriptor is deliberately left as the default.
-    let Ok(handle) = (unsafe { CreateMutexW(None, false, w!("Local\\Mouseloom.SingleInstance")) })
-    else {
+    let Ok(handle) = create_mutex() else {
         return true;
     };
 
@@ -36,6 +35,26 @@ pub fn acquire_single_instance() -> bool {
     // at which point the kernel closes it.
     let _ = INSTANCE_MUTEX.set(handle.0 as usize);
     true
+}
+
+fn create_mutex() -> windows::core::Result<HANDLE> {
+    // Debug builds can run beside an installed release while a developer is
+    // testing the hook. The suffix is deliberately debug-only: shipped
+    // binaries always share the canonical single-instance mutex.
+    #[cfg(debug_assertions)]
+    if let Some(suffix) = std::env::var("MOUSELOOM_TEST_INSTANCE")
+        .ok()
+        .filter(|suffix| !suffix.trim().is_empty())
+    {
+        let name = format!("Local\\Mouseloom.SingleInstance.{suffix}");
+        let mut wide: Vec<u16> = name.encode_utf16().collect();
+        wide.push(0);
+        // SAFETY: `wide` is a NUL-terminated UTF-16 buffer that outlives the call.
+        return unsafe { CreateMutexW(None, false, windows::core::PCWSTR(wide.as_ptr())) };
+    }
+
+    // SAFETY: the name is a static, NUL-terminated UTF-16 literal.
+    unsafe { CreateMutexW(None, false, w!("Local\\Mouseloom.SingleInstance")) }
 }
 
 /// Explain why a second launch exited instead of opening a duplicate window.

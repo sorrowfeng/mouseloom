@@ -33,6 +33,13 @@ cargo run -p mouseloom -- --config .dev\hooktest.json
 
 `MOUSELOOM_TRACE` 只在 debug 构建中生效，会把消息、轮速计算结果和动作注入打印到标准错误。release 构建不包含该逐事件日志。
 
+如果已有发布版或其他实例占用单实例互斥量，debug 构建可用一个独立的测试实例名与它并行运行（仅用于开发调试，release 构建忽略此变量）：
+
+```powershell
+$env:MOUSELOOM_TEST_INSTANCE = "dev"
+cargo run -p mouseloom -- --config .dev\hooktest.json
+```
+
 ## 代码地图
 
 | 路径 | 职责 |
@@ -43,6 +50,7 @@ cargo run -p mouseloom -- --config .dev\hooktest.json
 | `crates/mouseloom-app/src/app.rs` | 界面状态、状态迁移、GPUI Kit Root 对话框、命令面板、标题栏 |
 | `crates/mouseloom-app/src/views/` | 侧栏与概览 / 滚轮 / 按键 / 应用场景 / 设置页面 |
 | `crates/mouseloom-app/src/backend/` | 钩子、输入合成、前台进程与运行应用枚举、自启动、单实例 |
+| `crates/mouseloom-app/src/tray.rs` | 任务栏通知区域图标、右键菜单及其所有权 |
 | `crates/mouseloom-app/src/ui.rs`、`theme.rs` | GPUI Kit 上的展示助手、主题注册与明暗切换 |
 | `themes/mouseloom.json` | Mouseloom Light / Dark 的语义 token（改编自 still-gpui 的 Still 主题） |
 | `.cargo/config.toml` | 固定 MSVC 静态 CRT，避免发布 exe 依赖 VC++ Redistributable |

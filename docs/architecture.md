@@ -90,9 +90,18 @@ enum Injection {
 
 如果应用崩溃或被强制结束，系统会回收本进程的钩子与线程；但正在按住某个被映射的鼠标键时，合成的“按下”状态可能无法释放，直至重新登录或系统重置输入状态。这是低级钩子方案本身的边界，因此正常关闭路径特意做了补救。
 
+### 窗口关闭与后台常驻
+
+- `MouseloomApp::new` 通过 `window.on_window_should_close` 注册关闭拦截。回调始终返回 `false`，防止原生 `WM_CLOSE` 直接销毁窗口；随后用 `WeakEntity` 调用 `handle_close_request`。如果窗口已有一个活动的 GPUI Kit 对话框，就保持现状；否则打开“关闭 Mouseloom？”选择框。
+- 选择“最小化到任务栏”时只调用 `window.minimize_window()`。窗口与 `EngineSlot::Running(EngineHandle)` 都还存在，因此钩子线程和输入合成线程继续运行。
+- 选择“退出 Mouseloom”或命令面板/快捷键触发的 `Quit` 调用 `cx.quit()`，平台通过 `PostQuitMessage` 结束事件循环；进程退出时 `EngineHandle::drop()` 按上面的顺序卸载钩子并释放合成按键。`Ctrl+Q` 是显式的直接退出路径。
+- `src/tray.rs` 的 `Tray::install()` 用 `tray-icon` 创建通知区域图标和原生弹出菜单。它使用 exe 的内嵌图标资源（`Icon::from_resource(1, ...)`），不需要额外的托盘图片文件。`Tray` 存放在 `MouseloomApp._tray` 中，保证图标、菜单和菜单项的生命周期覆盖整个应用。
+- `MouseloomApp::start_tray_monitor` 在 GPUI 前台任务里每 80 ms 检查一次 `TrayIconEvent` 与 `MenuEvent`：左键单击/双击和“打开 Mouseloom”调用 `window.activate_window()`（它会在最小化时恢复窗口），“最小化到任务栏”调用 `window.minimize_window()`，“退出 Mouseloom”调用 `cx.quit()`。
+- 通知区域图标创建失败不会阻止主窗口和鼠标引擎运行：错误写入标准错误，关闭选择框仍可最小化或退出。通知区域的图标始终受 Windows 的“隐藏的图标”设置影响，应用不能强制把它固定在任务栏。
+
 ### 单实例
 
-启动真实钩子前，进程会创建命名互斥体 `Local\Mouseloom.SingleInstance`。如果它已存在，就弹出提示并退出，避免两个实例对同一个滚轮事件重复反转/缩放。`--no-hook` 预览模式不会获取这个互斥体，方便同时打开多个预览窗口做界面开发。
+启动真实钩子前，进程会创建命名互斥体 `Local\Mouseloom.SingleInstance`。如果它已存在，就弹出提示并退出，避免两个实例对同一个滚轮事件重复反转/缩放。`--no-hook` 预览模式不会获取这个互斥体，方便同时打开多个预览窗口做界面开发。debug 构建可额外设置 `MOUSELOOM_TEST_INSTANCE=<后缀>` 使用不同的互斥体名并行调试；release 构建忽略该变量。
 
 ## 3. 滚轮事件：为什么必须“吞掉再合成”
 
@@ -196,11 +205,12 @@ enum PendingPress {
 - `engine`：`Running(EngineHandle)`、`Preview` 或 `Failed(String)`；
 - `foreground_exe`：仅用于展示“当前生效”；
 - `dark`：当前是 Mouseloom Dark 还是 Mouseloom Light（会话内状态）；
-- `sidebar_collapsed`：GPUI Kit Sidebar 的折叠状态。
+- `sidebar_collapsed`：GPUI Kit Sidebar 的折叠状态；
+- `_tray`：通知区域图标、原生菜单和菜单项的所有者。
 
 视图在 `src/views/{overview,scroll,buttons,profiles,settings}.rs`，侧栏在 `src/views/mod.rs`，展示助手在 `src/ui.rs`。它们只做渲染与事件转发。状态迁移集中在 `src/app.rs`，例如 `set_scroll_speed`、`choose_action`、`remove_profile`。所有修改最后都经过 `commit()`。
 
-动作选择器、应用选择器、删除确认和重置确认不在应用状态里保存“当前 modal”，而是通过 `window.open_dialog(cx, ...)` 挂到 Root；按钮的回调用 `WeakEntity<MouseloomApp>` 更新应用状态，再用 `window.push_notification` 反馈。命令面板复用 GPUI Kit 的 `Command` / `CommandState`，与页面切换、暂停/恢复规则、主题切换和添加场景共用同一套状态迁移。根视图维护 `FocusHandle` 与 `mouseloom_root` key context，快捷键在 `main.rs` 里通过 `cx.bind_keys` 绑定（`Ctrl+K`、`Ctrl+B`、`Ctrl+Shift+T`、`Ctrl+1..5` 等）。
+动作选择器、应用选择器、删除确认、重置确认和关闭选择不在应用状态里保存“当前 modal”，而是通过 `window.open_dialog(cx, ...)` 挂到 Root；按钮的回调用 `WeakEntity<MouseloomApp>` 更新应用状态，再用 `window.push_notification` 反馈。原生的关闭请求通过 `on_window_should_close` 进入同一套 Root 对话框；窗口原生关闭按钮会继续发出 `WM_CLOSE`，所以标题栏关闭、`Alt+F4` 与任务栏“关闭窗口”的行为一致。命令面板复用 GPUI Kit 的 `Command` / `CommandState`，与页面切换、暂停/恢复规则、主题切换和添加场景共用同一套状态迁移。根视图维护 `FocusHandle` 与 `mouseloom_root` key context，快捷键在 `main.rs` 里通过 `cx.bind_keys` 绑定（`Ctrl+K`、`Ctrl+B`、`Ctrl+Shift+T`、`Ctrl+1..5` 等）。
 
 ### Windows 标题栏的可点击覆盖层
 
@@ -232,6 +242,7 @@ GPUI Kit 的 `TitleBar` 在 Windows 上通过 `window_control_area(WindowControl
 - `mouseloom-core` 的测试覆盖：默认值、嵌套缺省、校验与幂等、场景匹配与优先级、24 个动作的唯一性、倍率、反转、正负方向、小数余量、轴隔离、速度范围与 NaN/Inf、配置原地保存两次、非法 JSON、未来版本、损坏配置备份等。
 - `mouseloom-app` 的单元/集成测试覆盖：参数解析、配置恢复与备份、前台/滚轮/X 键解码、动作到鼠标/键盘输出的映射、修饰键释放顺序、32 位注入标签不变量。
 - 真实事件流验证（手动）：用带 `WS_EX_TOPMOST` 的 WinForms 文本框探针 + `mouse_event` 注入，验证 `120 → -180`（垂直反转 ×1.5）、`120 → +180`（水平不反转 ×1.5）、中键→`Ctrl+V` 剪贴板粘贴、XBUTTON1→Forward（探针记录 `XDOWN 2`/`XUP 2`），并观察日志确认所有合成事件都因标签而放行，没有反馈循环。
-- GPUI Kit 界面验证（手动，Windows 11）：深/浅主题切换、可折叠侧栏、标题栏“跳转到…”与主题按钮、`Ctrl+K` 命令面板的打开与运行、动作选择器（24 个动作）、应用选择器（添加场景）、移除确认对话框，以及添加/移除后的通知与配置写回。
+- GPUI Kit 界面验证（手动，Windows 10 22H2）：深/浅主题切换、可折叠侧栏、标题栏“跳转到…”与主题按钮、`Ctrl+K` 命令面板的打开与运行、动作选择器（24 个动作）、应用选择器（添加场景）、移除确认对话框、关闭选择框，以及添加/移除后的通知与配置写回。
+- 后台常驻验证（手动）：在窗口上触发 `WM_CLOSE` 后确认选择框出现；选择“最小化到任务栏”后窗口最小化但进程存活，鼠标探针仍观察到滚轮反转/缩放与中键粘贴；通过隐藏的 `tray_icon_app` 窗口触发左键恢复、右键菜单及三个菜单命令，并确认“退出”会终止进程。
 
 还没有自动化的 GUI 截图/点击回归测试；欢迎贡献不依赖真实用户桌面的 GPUI headless 测试方案（GPUI Kit 提供 `test-support` 和 `driver` 特性可供借鉴）。
