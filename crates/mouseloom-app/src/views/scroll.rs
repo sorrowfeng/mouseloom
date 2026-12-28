@@ -5,6 +5,7 @@ use gpui_kit::*;
 use mouseloom_core::{SPEED_PRESETS, format_speed};
 
 use crate::app::{MouseloomApp, Page};
+use crate::icons::AppIcon;
 use crate::ui;
 
 impl MouseloomApp {
@@ -35,7 +36,7 @@ impl MouseloomApp {
                 .gap(px(14.))
                 .child(ui::section_heading(
                     &theme,
-                    IconName::ScrollText,
+                    AppIcon::Mouse,
                     theme.primary,
                     "滚轮方向",
                     "独立设置垂直与水平轴。反转只改变方向，不改变滚轮行程。",
@@ -43,7 +44,7 @@ impl MouseloomApp {
                 .child(ui::divider(&theme))
                 .child(direction_row(
                     &theme,
-                    IconName::MoveVertical,
+                    AppIcon::ArrowUpDown,
                     theme.chart_1,
                     "垂直滚动",
                     "页面的上下滚动 · 滚轮主刻度",
@@ -66,7 +67,7 @@ impl MouseloomApp {
                 .child(ui::divider(&theme))
                 .child(direction_row(
                     &theme,
-                    IconName::MoveHorizontal,
+                    AppIcon::ArrowLeftRight,
                     theme.chart_2,
                     "水平滚动",
                     "倾斜滚轮或横向手势 · 左右轴",
@@ -104,7 +105,7 @@ impl MouseloomApp {
                         .gap_4()
                         .child(v_flex().flex_1().min_w(px(0.)).child(ui::section_heading(
                             &theme,
-                            IconName::Gauge,
+                            AppIcon::Speed,
                             theme.chart_2,
                             "滚轮速度",
                             "倍率作用于每个滚动增量；小数余量会保留到下一个事件。",
@@ -255,7 +256,7 @@ fn choice_button(
 
 fn direction_row(
     theme: &Theme,
-    icon: IconName,
+    icon: impl Into<Icon>,
     color: Hsla,
     title: &'static str,
     description: &'static str,

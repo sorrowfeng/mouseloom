@@ -184,7 +184,9 @@ enum PendingPress {
 
 ## 7. 界面状态
 
-界面栈为 `gpui-kit = "=1.0.0"`（通过 GPUI Kit 使用 GPUI 0.3、GPUI Component 与完整 Lucide 资产）。`gpui_kit::open_window` 用 GPUI Kit 的 `Root` 包住 `MouseloomApp`，所有对话框、通知与命令面板由 Root 管理。其视觉语言和页面结构参考 still-gpui：Still 主题的语义 token 被改编为 `themes/mouseloom.json`，界面代码只使用 `theme.primary`、`theme.muted_foreground` 等 token，不写死十六进制颜色。
+界面栈为 `gpui-kit = "=1.0.0"`（通过 GPUI Kit 使用 GPUI 0.3、GPUI Component 与完整 Lucide 资产）。`gpui_kit::open_window` 用 GPUI Kit 的 `Root` 包住 `MouseloomApp`，所有对话框、通知与命令面板由 Root 管理。其视觉语言和页面结构参考 still-gpui：Still 主题的语义 token 被改编为 `themes/mouseloom.json`，界面代码只使用 `theme.primary`、`theme.muted_foreground` 等 token，不写死十六进制颜色。默认主题为 Mouseloom Light（`ThemeMode::Light`，`MouseloomApp.dark = false`），深色只在当前会话中按需切换。
+
+应用自有图标放在 `crates/mouseloom-app/assets/icons/app/`，由 `src/icons.rs` 的 `AppIcon`（实现 GPUI Kit 的 `IconNamed`）暴露。`AppAssets` 实现 `AssetSource`：先响应这 11 个自绘图标路径，其余路径全部委托给 `gpui_kit::assets::AllAssets`，所以窗口控件和标准按钮仍可使用完整的 Lucide 资产。新增或修改自有图标只需改 SVG 文件、`AppIcon` 枚举与生成预览，不需要改 GPUI Kit 组件。
 
 `MouseloomApp` 是单一状态对象：
 

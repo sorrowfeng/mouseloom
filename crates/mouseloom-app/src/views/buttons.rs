@@ -5,6 +5,7 @@ use gpui_kit::*;
 use mouseloom_core::{ButtonAction, ButtonSource, MouseSettings};
 
 use crate::app::{MouseloomApp, Page};
+use crate::icons::AppIcon;
 use crate::ui;
 
 impl MouseloomApp {
@@ -31,7 +32,7 @@ impl MouseloomApp {
                 .gap(px(12.))
                 .child(ui::section_heading(
                     &theme,
-                    IconName::MousePointerClick,
+                    AppIcon::Pointer,
                     theme.primary,
                     "按键映射",
                     "把中键与两个侧键，变成你更常用的动作。左键和右键永远不会被接管。",
@@ -46,16 +47,12 @@ impl MouseloomApp {
                 .items_center()
                 .flex_wrap()
                 .child(
-                    h_flex()
-                        .gap(px(6.))
-                        .items_center()
+                    div()
                         .mr(px(4.))
-                        .child(
-                            Icon::new(IconName::Sparkles)
-                                .size(px(16.))
-                                .text_color(theme.chart_2),
-                        )
-                        .child(div().text_sm().font_medium().child("常用配方")),
+                        .text_xs()
+                        .font_semibold()
+                        .text_color(theme.muted_foreground)
+                        .child("常用配方"),
                 )
                 .child(recipe_button(
                     "buttons-recipe-middle",
@@ -127,9 +124,9 @@ fn mapping_rows(
             ButtonSource::Forward => theme.chart_3,
         };
         let icon = match source {
-            ButtonSource::Middle => IconName::Mouse,
-            ButtonSource::Back => IconName::ArrowLeft,
-            ButtonSource::Forward => IconName::ArrowRight,
+            ButtonSource::Middle => AppIcon::Mouse,
+            ButtonSource::Back => AppIcon::ArrowLeft,
+            ButtonSource::Forward => AppIcon::ArrowRight,
         };
         let selector_bg = if custom {
             theme.primary.opacity(0.10)
@@ -180,7 +177,7 @@ fn mapping_rows(
                         ),
                 )
                 .child(
-                    Icon::new(IconName::ArrowRight)
+                    Icon::new(AppIcon::ArrowRight)
                         .size(px(17.))
                         .text_color(theme.muted_foreground.opacity(0.6)),
                 )

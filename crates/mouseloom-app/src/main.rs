@@ -7,6 +7,7 @@ extern crate gpui_kit as gpui;
 
 mod app;
 mod backend;
+mod icons;
 mod theme;
 mod ui;
 mod views;
@@ -87,7 +88,7 @@ fn run(options: LaunchOptions) {
     let minimized = options.minimized;
 
     gpui_kit::application()
-        .with_assets(gpui_kit::assets::AllAssets)
+        .with_assets(crate::icons::AppAssets)
         .with_quit_mode(QuitMode::LastWindowClosed)
         .run(move |cx| {
             gpui_kit::init(cx);

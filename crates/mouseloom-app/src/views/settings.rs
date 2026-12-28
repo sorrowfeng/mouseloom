@@ -8,6 +8,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use crate::app::{EngineSlot, MouseloomApp, Page};
+use crate::icons::AppIcon;
 use crate::ui;
 
 impl MouseloomApp {
@@ -128,7 +129,7 @@ impl MouseloomApp {
                         .gap_4()
                         .child(v_flex().flex_1().min_w(px(0.)).child(ui::section_heading(
                             &theme,
-                            IconName::Cpu,
+                            AppIcon::Mouse,
                             theme.chart_1,
                             "鼠标引擎",
                             "接管滚轮、中键与两个侧键；规则修改会即时热更新。",
@@ -252,7 +253,7 @@ impl MouseloomApp {
                             .flex()
                             .items_center()
                             .justify_center()
-                            .child(Icon::new(IconName::Mouse).size(px(24.))),
+                            .child(Icon::new(AppIcon::Mouse).size(px(24.))),
                     )
                     .child(
                         v_flex()

@@ -18,6 +18,7 @@ use mouseloom_core::{
 };
 
 use crate::backend::{self, EngineHandle, RunningApp};
+use crate::icons::AppIcon;
 use crate::ui;
 use crate::views;
 
@@ -105,13 +106,13 @@ impl Page {
         }
     }
 
-    pub(crate) fn icon(self) -> IconName {
+    pub(crate) fn icon(self) -> AppIcon {
         match self {
-            Self::Overview => IconName::LayoutDashboard,
-            Self::Scroll => IconName::ScrollText,
-            Self::Buttons => IconName::MousePointerClick,
-            Self::Profiles => IconName::Layers,
-            Self::Settings => IconName::Settings,
+            Self::Overview => AppIcon::Overview,
+            Self::Scroll => AppIcon::Mouse,
+            Self::Buttons => AppIcon::Pointer,
+            Self::Profiles => AppIcon::Layers,
+            Self::Settings => AppIcon::Sliders,
         }
     }
 }
@@ -171,7 +172,7 @@ impl MouseloomApp {
             autostart_error: None,
             save_error: None,
             startup_notice,
-            dark: true,
+            dark: false,
             sidebar_collapsed: false,
             root_focus,
         };
@@ -584,7 +585,7 @@ impl MouseloomApp {
                             .flex()
                             .items_center()
                             .justify_center()
-                            .child(Icon::new(IconName::Layers).size(px(26.))),
+                            .child(Icon::new(AppIcon::Layers).size(px(26.))),
                     )
                     .child(
                         div()
@@ -818,19 +819,19 @@ impl MouseloomApp {
                             .items([
                                 CommandItem::new()
                                     .label("打开概览")
-                                    .icon(IconName::LayoutDashboard),
+                                    .icon(Page::Overview.icon()),
                                 CommandItem::new()
                                     .label("调整滚轮")
-                                    .icon(IconName::ScrollText),
+                                    .icon(Page::Scroll.icon()),
                                 CommandItem::new()
                                     .label("配置按键")
-                                    .icon(IconName::MousePointerClick),
+                                    .icon(Page::Buttons.icon()),
                                 CommandItem::new()
                                     .label("管理应用场景")
-                                    .icon(IconName::Layers),
+                                    .icon(Page::Profiles.icon()),
                                 CommandItem::new()
                                     .label("打开设置")
-                                    .icon(IconName::Settings),
+                                    .icon(Page::Settings.icon()),
                                 CommandItem::new()
                                     .label(if enabled {
                                         "暂停鼠标规则"

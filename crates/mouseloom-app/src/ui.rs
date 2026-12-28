@@ -2,7 +2,6 @@
 //! primitives and semantic theme tokens. No colors are hard-coded here, so
 //! every card follows both Mouseloom Light and Mouseloom Dark.
 
-use gpui_kit::assets::IconName;
 use gpui_kit::component::*;
 use gpui_kit::*;
 
@@ -16,7 +15,7 @@ pub fn card(theme: &Theme) -> Div {
 }
 
 /// A rounded icon tile with a softly tinted background.
-pub fn icon_bubble(icon: IconName, color: Hsla) -> Div {
+pub fn icon_bubble(icon: impl Into<Icon>, color: Hsla) -> Div {
     div()
         .size(px(38.))
         .flex_shrink_0()
@@ -30,7 +29,7 @@ pub fn icon_bubble(icon: IconName, color: Hsla) -> Div {
 }
 
 /// A slightly larger icon tile for empty states and cards.
-pub fn icon_tile(icon: IconName, color: Hsla, size: Pixels) -> Div {
+pub fn icon_tile(icon: impl Into<Icon>, color: Hsla, size: Pixels) -> Div {
     div()
         .size(size)
         .flex_shrink_0()
@@ -119,7 +118,7 @@ pub fn page_header(
 /// A small label row that introduces a card section.
 pub fn section_heading(
     theme: &Theme,
-    icon: IconName,
+    icon: impl Into<Icon>,
     color: Hsla,
     title: &'static str,
     description: &'static str,
@@ -154,7 +153,7 @@ pub fn divider(theme: &Theme) -> Div {
 }
 
 /// A low-emphasis informational strip at the bottom of a page.
-pub fn note(theme: &Theme, icon: IconName, message: impl Into<SharedString>) -> Div {
+pub fn note(theme: &Theme, icon: impl Into<Icon>, message: impl Into<SharedString>) -> Div {
     h_flex()
         .gap_2()
         .items_center()
@@ -169,13 +168,7 @@ pub fn note(theme: &Theme, icon: IconName, message: impl Into<SharedString>) -> 
 }
 
 /// Reusable one-line fact row for the overview and settings pages.
-pub fn fact_row(
-    theme: &Theme,
-    icon: IconName,
-    color: Hsla,
-    label: &'static str,
-    value: SharedString,
-) -> Div {
+pub fn fact_row(theme: &Theme, color: Hsla, label: &'static str, value: SharedString) -> Div {
     h_flex()
         .gap_2()
         .items_center()
@@ -185,7 +178,7 @@ pub fn fact_row(
             h_flex()
                 .gap_2()
                 .items_center()
-                .child(icon_tile(icon, color, px(27.)))
+                .child(div().size(px(7.)).rounded_full().bg(color))
                 .child(
                     div()
                         .text_xs()

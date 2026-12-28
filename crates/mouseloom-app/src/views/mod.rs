@@ -15,6 +15,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
 use crate::app::{EditTarget, EngineSlot, MouseloomApp, Page};
+use crate::icons::AppIcon;
 use crate::ui;
 
 /// Sidebar built with GPUI Kit's Sidebar components, following the layout
@@ -27,31 +28,13 @@ pub(crate) fn render_sidebar(
     let theme = cx.theme().clone();
     let page = app.page;
     let collapsed = app.sidebar_collapsed;
-    let (status_color, status_icon, status_title, status_detail) = match &app.engine {
-        EngineSlot::Running(_) if app.config.enabled => (
-            theme.primary,
-            IconName::CircleCheck,
-            "引擎运行中",
-            "低级鼠标钩子已就绪",
-        ),
-        EngineSlot::Running(_) => (
-            theme.warning,
-            IconName::Pause,
-            "规则已暂停",
-            "右上角开关可恢复",
-        ),
-        EngineSlot::Preview => (
-            theme.warning,
-            IconName::CircleAlert,
-            "预览模式",
-            "未接管真实鼠标输入",
-        ),
-        EngineSlot::Failed(_) => (
-            theme.danger,
-            IconName::TriangleAlert,
-            "引擎启动失败",
-            "请到设置页查看原因",
-        ),
+    let (status_color, status_title, status_detail) = match &app.engine {
+        EngineSlot::Running(_) if app.config.enabled => {
+            (theme.primary, "引擎运行中", "低级鼠标钩子已就绪")
+        }
+        EngineSlot::Running(_) => (theme.warning, "规则已暂停", "右上角开关可恢复"),
+        EngineSlot::Preview => (theme.warning, "预览模式", "未接管真实鼠标输入"),
+        EngineSlot::Failed(_) => (theme.danger, "引擎启动失败", "请到设置页查看原因"),
     };
     let logo_size = if collapsed { px(30.) } else { px(34.) };
     let footer_tile = if collapsed { px(30.) } else { px(32.) };
@@ -81,7 +64,7 @@ pub(crate) fn render_sidebar(
                                         .flex()
                                         .items_center()
                                         .justify_center()
-                                        .child(Icon::new(IconName::Mouse).size(px(18.))),
+                                        .child(Icon::new(AppIcon::Mouse).size(px(18.))),
                                 )
                                 .when(!collapsed, |this| {
                                     this.child(
@@ -164,11 +147,10 @@ pub(crate) fn render_sidebar(
                                         .flex_shrink_0()
                                         .rounded_full()
                                         .bg(status_color.opacity(0.14))
-                                        .text_color(status_color)
                                         .flex()
                                         .items_center()
                                         .justify_center()
-                                        .child(Icon::new(status_icon).size(px(16.))),
+                                        .child(div().size(px(10.)).rounded_full().bg(status_color)),
                                 )
                                 .when(!collapsed, |this| {
                                     this.child(
@@ -214,13 +196,13 @@ pub(super) fn context_bar(
     cx: &mut Context<MouseloomApp>,
 ) -> AnyElement {
     let editing_id = app.editing_profile().map(|profile| profile.id.clone());
-    let mut targets: Vec<(EditTarget, String, IconName)> =
-        vec![(EditTarget::Global, "全局".to_owned(), IconName::Mouse)];
+    let mut targets: Vec<(EditTarget, String, AppIcon)> =
+        vec![(EditTarget::Global, "全局".to_owned(), AppIcon::Mouse)];
     targets.extend(app.config.profiles.iter().map(|profile| {
         (
             EditTarget::Profile(profile.id.clone()),
             profile.name.clone(),
-            IconName::Layers,
+            AppIcon::Layers,
         )
     }));
     let is_profile = editing_id.is_some();

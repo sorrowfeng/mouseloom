@@ -6,6 +6,7 @@ use gpui_kit::*;
 use mouseloom_core::{AppProfile, ButtonAction, ButtonSource, MouseSettings, format_speed};
 
 use crate::app::{MouseloomApp, Page};
+use crate::icons::AppIcon;
 use crate::ui;
 
 impl MouseloomApp {
@@ -88,7 +89,7 @@ fn empty_state(theme: &Theme, cx: &mut Context<MouseloomApp>) -> AnyElement {
                 .flex()
                 .items_center()
                 .justify_center()
-                .child(Icon::new(IconName::MousePointerClick).size(px(36.))),
+                .child(Icon::new(AppIcon::Layers).size(px(36.))),
         )
         .child(
             div()
@@ -164,6 +165,12 @@ fn profile_card(
     let is_active = active_id == Some(profile.id.as_str());
     let same_as_global = profile.settings == *global;
     let summary = settings_summary(&profile.settings);
+    let initial = profile
+        .name
+        .chars()
+        .next()
+        .map(|ch| ch.to_uppercase().collect::<String>())
+        .unwrap_or_else(|| "•".to_owned());
     let delete_id = profile.id.clone();
     let delete_name = profile.name.clone();
     let edit_scroll_id = profile.id.clone();
@@ -175,7 +182,20 @@ fn profile_card(
             h_flex()
                 .gap_4()
                 .items_center()
-                .child(ui::icon_tile(IconName::AppWindow, color, px(44.)))
+                .child(
+                    div()
+                        .size(px(44.))
+                        .flex_shrink_0()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .rounded(px(14.))
+                        .bg(color.opacity(0.12))
+                        .text_color(color)
+                        .text_size(px(18.))
+                        .font_semibold()
+                        .child(initial),
+                )
                 .child(
                     v_flex()
                         .flex_1()
@@ -232,7 +252,7 @@ fn profile_card(
                             Button::new(("mouseloom-profile-scroll", index))
                                 .outline()
                                 .small()
-                                .icon(IconName::ScrollText)
+                                .icon(AppIcon::Mouse)
                                 .label("滚轮")
                                 .on_click(cx.listener(move |this, _, _, cx| {
                                     this.edit_profile_scroll(&edit_scroll_id, cx)
@@ -242,7 +262,7 @@ fn profile_card(
                             Button::new(("mouseloom-profile-buttons", index))
                                 .outline()
                                 .small()
-                                .icon(IconName::MousePointerClick)
+                                .icon(AppIcon::Pointer)
                                 .label("按键")
                                 .on_click(cx.listener(move |this, _, _, cx| {
                                     this.edit_profile_buttons(&edit_buttons_id, cx)

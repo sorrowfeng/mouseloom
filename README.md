@@ -22,7 +22,7 @@
   </p>
 </div>
 
-![Mouseloom 深色概览页](docs/screenshots/overview.png)
+![Mouseloom Light 浅色概览页（默认主题）](docs/screenshots/overview.png)
 
 > **English in one line:** Mouseloom is a local-first, open-source Windows mouse customizer built with Rust and GPUI Kit, with a calm light/dark interface inspired by still-gpui. It brings scroll inversion and speed, button remapping, and per-app profiles to Windows 10/11 without accounts, telemetry, or cloud dependencies.
 
@@ -32,11 +32,11 @@
 
 | 文件 | 内容 |
 | --- | --- |
-| `mouseloom-v0.2.1-windows-x64.zip` | `mouseloom.exe`、README、LICENSE、CHANGELOG、第三方许可、docs 与截图 |
+| `mouseloom-v0.2.2-windows-x64.zip` | `mouseloom.exe`、README、LICENSE、CHANGELOG、第三方许可、docs 与截图 |
 | `mouseloom.exe` | 单独的 Windows x64 可执行文件 |
 | `SHA256SUMS.txt` | 发布文件的 SHA-256 校验值 |
 
-**运行要求：** Windows 10（建议 22H2 或更新）或 Windows 11，x64。v0.2.1 使用静态 MSVC C 运行库构建，**不需要**单独安装 VC++ Redistributable；其余依赖是 D3D11、DXGI、DirectWrite、DWM 等 Windows 自带组件。
+**运行要求：** Windows 10（建议 22H2 或更新）或 Windows 11，x64。v0.2.2 使用静态 MSVC C 运行库构建，**不需要**单独安装 VC++ Redistributable；其余依赖是 D3D11、DXGI、DirectWrite、DWM 等 Windows 自带组件。
 
 **关于 SmartScreen 与数字签名：** 当前 release **没有购买代码签名证书，是未签名程序**。首次从浏览器下载运行时，Windows SmartScreen 可能提示“未知发布者”，这是未签名程序的正常表现，不代表文件一定损坏。请只从本仓库的 Release 下载，并用校验值核对：
 
@@ -85,10 +85,12 @@ Mouseloom 是一次更轻的尝试：
 
 <p align="center">
   <img src="docs/screenshots/settings.png" width="49%" alt="GPUI Kit 风格的设置页" />
-  <img src="docs/screenshots/overview-light.png" width="49%" alt="Mouseloom Light 浅色主题概览" />
+  <img src="docs/screenshots/overview-dark.png" width="49%" alt="可选的 Mouseloom Dark 深色主题概览" />
 </p>
 
-更多界面截图：[滚轮](docs/screenshots/scroll.png) · [按键](docs/screenshots/buttons.png) · [命令面板](docs/screenshots/palette.png)
+主页与主要页面使用默认的 **Mouseloom Light** 浅色主题，右下是同一版界面的可选 **Mouseloom Dark** 深色主题。右上角按钮或 `Ctrl+Shift+T` 可随时切换，重启后仍默认回到浅色。
+
+更多界面截图：[滚轮](docs/screenshots/scroll.png) · [按键](docs/screenshots/buttons.png) · [命令面板](docs/screenshots/palette.png) · [深色概览](docs/screenshots/overview-dark.png)
 
 ## 界面设计：参考 still-gpui，使用 GPUI Kit
 
@@ -97,7 +99,8 @@ Mouseloom 是一次更轻的尝试：
 - **一个入口依赖**：应用只直接依赖 `gpui-kit = "=1.0.0"`，通过 GPUI Kit 使用 GPUI 0.3；GPUI Kit 再提供 `gpui-component`、主题、Lucide 图标与 Root 覆盖层。
 - **Root 统一管理覆盖层**：动作选择器、应用选择器、移除/重置确认、通知和命令面板都通过 `window.open_dialog` / `window.push_notification` 挂载，不再手写绝对定位的遮罩。
 - **组件化界面**：`Sidebar`、`TitleBar`、`Button`、`Switch`、`Dialog`、`Command` 等 GPUI Kit 组件负责交互；配色全部来自主题 token，自定义卡片与图标气泡由语义 token 组合而成，不写死十六进制颜色。
-- **两套完整主题**：`themes/mouseloom.json` 提供 “Mouseloom Light / Dark”；默认深色，可通过标题栏按钮或 `Ctrl+Shift+T` 切换，切换后同一套布局立即适配。主题色板和 token 结构改编自 still-gpui 的 Still 主题（MIT），详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+- **两套完整主题**：`themes/mouseloom.json` 提供 “Mouseloom Light / Dark”；**默认使用 Mouseloom Light 浅色主题**，可通过标题栏按钮或 `Ctrl+Shift+T` 切换到深色，切换后同一套布局立即适配。主题色板和 token 结构改编自 still-gpui 的 Still 主题（MIT），详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+- **自绘的简洁图标**：v0.2.2 起，侧栏、命令面板页面项、主页主视觉、统计卡与页面标题使用 `crates/mouseloom-app/assets/icons/app/` 中的 11 个自绘单色线性图标：单个圆角概览卡、短轮标鼠标、无光芒指针、双卡片、双滑杆、单弧仪表、无勾盾牌和简单箭头。图标只由一两种几何形组成；标准窗口控件（搜索、明暗主题、关闭等）仍使用 GPUI Kit 的 Lucide 图标。
 - **布局节奏**：暖色近黑背景、低对比度卡片、青绿主色与少量图表色；概览页的渐变主卡 + 右侧“此刻的生效规则”卡片、三列统计卡、底部隐私条，沿用 Still Today 页的信息层级。
 - **Windows 细节**：GPUI Kit `TitleBar` 的自定义拖拽区域在 Windows 上会作为原生 `HTCAPTION`；Mouseloom 把可点击的标题栏控件作为独立、可遮挡的图层画在 `TitleBar` 之上，同时保留原生拖拽与最小化/最大化/关闭按钮。
 
@@ -107,7 +110,7 @@ Mouseloom 是一次更轻的尝试：
 
 ![Mouseloom 图标在 16–256px 尺寸下的实际渲染](docs/assets/icon-montage.png)
 
-v0.2.1 重新设计了应用图标：深墨绿圆角方块上的一只**正立奶油色鼠标**，配深色滚轮槽、青色滚轮与侧键、一颗暖金色星芒。相比旧图标，去掉细小装饰和倾斜构图，在 16px / 24px / 32px 的任务栏与标题栏尺寸下仍能看清鼠标轮廓。图标用 `scripts/make_icon.py` 生成，`.ico` 内含 16、20、24、32、40、48、64、96、128、256 十种尺寸；生成脚本只依赖 Pillow，不是应用构建依赖。
+v0.2.2 进一步简化了应用图标：深墨绿圆角方块上只保留一只**正立奶油色鼠标**，配深色滚轮槽、一个青色滚轮和一个青色侧键。去掉了轨道环、弧线、星芒、金色侧键和底部粒子，让轮廓在 16px / 24px / 32px 的任务栏与标题栏尺寸下依然清晰。图标用 `scripts/make_icon.py` 生成，`.ico` 内含 16、20、24、32、40、48、64、96、128、256 十种尺寸；生成脚本只依赖 Pillow，不是应用构建依赖。
 
 ## 快速开始
 
@@ -243,16 +246,18 @@ cargo run -p mouseloom -- --no-hook --config docs\examples\demo.json
 
 ## 验证：这个 exe 真的能用吗？
 
-**简短回答：v0.2.1 的发布 exe 在 Windows 10 22H2（19045，x64）上通过了从干净目录解压启动、界面操作、真实鼠标钩子、配置写入和开机自启动开关的验证。** 它不是只“编译通过”：验证覆盖了从 release 包解压出来的 exe，并实际产生了经过缩放的滚轮事件和剪贴板粘贴结果。
+**简短回答：v0.2.2 的发布 exe 在 Windows 10 22H2（19045，x64）上通过了从干净目录解压启动、界面操作、真实鼠标钩子、配置写入和开机自启动开关的验证。** 它不是只“编译通过”：验证覆盖了从 release 包解压出来的 exe，并实际产生了经过缩放的滚轮事件和剪贴板粘贴结果。
 
 发布前会检查：
 
 - 从空的临时目录解压 Release zip，只运行解压出来的 `mouseloom.exe`，不依赖开发目录、DLL 或 VC++ Redistributable；
 - PE 头为 x64 GUI 子系统，导入表不再包含 `VCRUNTIME140.dll` 或 `api-ms-win-crt-*`（静态 CRT）；
-- `--no-hook` 预览窗口实际渲染（标题栏、侧栏、中文、主题切换）；
+- `--no-hook` 预览窗口实际渲染：首次启动即为浅色、新图标正常显示，标题栏可从浅色切到深色再切回；
 - 真实 `WH_MOUSE_LL` 钩子：垂直滚轮 `120 → -180`、水平滚轮 `120 → +180`、中键映射粘贴写入探针窗口；
-- 添加/删除场景、动作选择器、命令面板、`Ctrl+K`、自动启动开关及注册表清理；
+- 设置页显示 `v0.2.2`，自动启动开关把指向解压目录 exe 的路径写入 `HKCU\...\Run`，关闭后删除；
 - 28 项自动化测试通过，`cargo clippy --workspace --all-targets -- -D warnings` 与 `cargo fmt --all --check` 通过。
+
+添加/删除场景、动作选择器、命令面板与 `Ctrl+K`、侧栏折叠等交互已经在 0.2.1 或 0.2.2 的调试构建上验证；0.2.2 没有改动这些状态逻辑，本轮也没有重跑所有保存路径。完整说明见验证报告。
 
 **边界与诚实说明：** 本机实测环境是 Windows 10 22H2；Windows 11 尚未在实体机上单独验证。exe 未做代码签名，SmartScreen 可能提示“未知发布者”。以管理员身份运行的程序、使用 Raw Input/反作弊的游戏可能忽略合成输入；这属于低级钩子方案的已知限制。完整记录、校验值和复现步骤见 **[验证报告](docs/verification.md)**。
 
@@ -285,7 +290,8 @@ crates/
     src/views/        侧栏与概览 / 滚轮 / 按键 / 应用场景 / 设置页
     src/app.rs        状态迁移、Root 对话框、命令面板、标题栏
     src/theme.rs      GPUI Kit 主题注册与明暗切换
-    assets/           应用图标（.ico / .png）
+    src/icons.rs      自绘界面图标的注册与资产委托
+    assets/           应用图标（.ico / .png）与 assets/icons/app/ 下的 11 个自绘 SVG
 themes/
   mouseloom.json      Mouseloom Light / Dark 语义 token（改编自 still-gpui）
 docs/
@@ -303,7 +309,7 @@ scripts/make_icon.py  生成应用图标（需要 Pillow）
 
 ## 已知限制与路线图
 
-Mouseloom 0.2.1 是一个**可用的 MVP**，不是 LinearMouse 的完整移植。当前明确不做或尚未支持：
+Mouseloom 0.2.2 是一个**可用的 MVP**，不是 LinearMouse 的完整移植。当前明确不做或尚未支持：
 
 - 目标平台是 Windows 10/11；本机实测为 Windows 10 22H2，macOS 和 Linux 后端仍欢迎社区贡献。
 - 没有平滑滚动/惯性滚动、指针加速度、系统指针速度或 DPI 调节；这些是路线图项目，不是隐藏功能。
@@ -311,7 +317,7 @@ Mouseloom 0.2.1 是一个**可用的 MVP**，不是 LinearMouse 的完整移植�
 - 以更高完整性级别运行的前台程序可能无法被普通权限进程读取，此时会安全地回退到全局设置。
 - 使用 Raw Input 或反作弊保护的程序可能忽略合成输入；这类程序不保证兼容。
 - 发布二进制**未签名**；暂时没有系统托盘菜单和自动更新器。开机启动目前以最小化到任务栏的方式工作。
-- 明暗主题的选择保留在当前会话，不写入配置文件；重新启动后默认使用深色主题。
+- 明暗主题的选择保留在当前会话，不写入配置文件；重新启动后默认使用浅色主题。
 - 所有界面与文档目前以中文为主；欢迎补充翻译。
 
 如果你愿意帮忙，欢迎从文档、翻译、更多动作、真实程序兼容性测试或改进架构开始。

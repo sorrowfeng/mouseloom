@@ -7,7 +7,7 @@
 use gpui_kit::App;
 use gpui_kit::component::{Theme, ThemeMode, ThemeRegistry};
 
-/// Register the bundled Mouseloom Light / Dark themes and start in dark mode.
+/// Register the bundled Mouseloom Light / Dark themes and start in light mode.
 pub fn install(cx: &mut App) {
     ThemeRegistry::global_mut(cx)
         .load_themes_from_str(include_str!("../../../themes/mouseloom.json"))
@@ -25,5 +25,5 @@ pub fn install(cx: &mut App) {
             theme.dark_theme = dark;
         }
     });
-    Theme::change(ThemeMode::Dark, None, cx);
+    Theme::change(ThemeMode::Light, None, cx);
 }

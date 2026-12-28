@@ -1,4 +1,3 @@
-use gpui_kit::assets::IconName;
 use gpui_kit::component::*;
 use gpui_kit::component::{
     button::{Button, ButtonVariants},
@@ -8,6 +7,7 @@ use gpui_kit::*;
 use mouseloom_core::{ButtonAction, ButtonSource, MouseSettings, format_speed};
 
 use crate::app::{MouseloomApp, Page, friendly_app_name};
+use crate::icons::AppIcon;
 use crate::ui;
 
 impl MouseloomApp {
@@ -173,19 +173,19 @@ impl MouseloomApp {
                                             .flex_wrap()
                                             .pt(px(2.))
                                             .child(hero_fact(
-                                                IconName::Gauge,
+                                                AppIcon::Speed,
                                                 format!("{speed} 速度"),
                                                 foreground,
                                                 pill_bg,
                                             ))
                                             .child(hero_fact(
-                                                IconName::MousePointerClick,
+                                                AppIcon::Pointer,
                                                 format!("{mapped}/3 按键已定制"),
                                                 foreground,
                                                 pill_bg,
                                             ))
                                             .child(hero_fact(
-                                                IconName::Layers,
+                                                AppIcon::Layers,
                                                 format!("{profile_count} 个应用场景"),
                                                 foreground,
                                                 pill_bg,
@@ -214,7 +214,7 @@ impl MouseloomApp {
                                             .items_center()
                                             .justify_center()
                                             .child(
-                                                Icon::new(IconName::Mouse)
+                                                Icon::new(AppIcon::Mouse)
                                                     .size(px(72.))
                                                     .text_color(foreground),
                                             ),
@@ -233,7 +233,7 @@ impl MouseloomApp {
                                     .child(
                                         Button::new("mouseloom-hero-scroll")
                                             .primary()
-                                            .icon(IconName::ScrollText)
+                                            .icon(AppIcon::Mouse)
                                             .label("调校滚轮")
                                             .bg(foreground)
                                             .text_color(theme.primary)
@@ -244,7 +244,7 @@ impl MouseloomApp {
                                     .child(
                                         Button::new("mouseloom-hero-profiles")
                                             .ghost()
-                                            .icon(IconName::Layers)
+                                            .icon(AppIcon::Layers)
                                             .label("管理应用场景")
                                             .text_color(foreground.opacity(0.88))
                                             .on_click(cx.listener(|this, _, _, cx| {
@@ -287,28 +287,24 @@ impl MouseloomApp {
             .gap(px(6.))
             .child(ui::fact_row(
                 theme,
-                IconName::ScrollText,
                 theme.primary,
                 "滚轮",
                 scroll_value.into(),
             ))
             .child(ui::fact_row(
                 theme,
-                IconName::Mouse,
                 theme.chart_2,
                 "中键",
                 settings.buttons.get(ButtonSource::Middle).label().into(),
             ))
             .child(ui::fact_row(
                 theme,
-                IconName::ArrowLeft,
                 theme.chart_3,
                 "后退键",
                 settings.buttons.get(ButtonSource::Back).label().into(),
             ))
             .child(ui::fact_row(
                 theme,
-                IconName::ArrowRight,
                 theme.chart_4,
                 "前进键",
                 settings.buttons.get(ButtonSource::Forward).label().into(),
@@ -399,7 +395,7 @@ impl MouseloomApp {
             .children([
                 stat_card(
                     theme,
-                    IconName::Gauge,
+                    AppIcon::Speed,
                     theme.chart_2,
                     "滚轮倍率",
                     format_speed(settings.scrolling.speed),
@@ -407,7 +403,7 @@ impl MouseloomApp {
                 ),
                 stat_card(
                     theme,
-                    IconName::MousePointerClick,
+                    AppIcon::Pointer,
                     theme.primary,
                     "按键映射",
                     format!("{}/3 已定制", settings.remapped_button_count()),
@@ -415,7 +411,7 @@ impl MouseloomApp {
                 ),
                 stat_card(
                     theme,
-                    IconName::Layers,
+                    AppIcon::Layers,
                     theme.chart_3,
                     "应用场景",
                     format!("{profile_count} 个"),
@@ -439,7 +435,7 @@ impl MouseloomApp {
                             .items_center()
                             .flex_1()
                             .min_w(px(0.))
-                            .child(ui::icon_bubble(IconName::ShieldCheck, theme.primary))
+                            .child(ui::icon_bubble(AppIcon::Shield, theme.primary))
                             .child(
                                 v_flex()
                                     .gap_1()
@@ -472,7 +468,7 @@ impl MouseloomApp {
     }
 }
 
-fn hero_fact(icon: IconName, label: String, color: Hsla, bg: Hsla) -> Div {
+fn hero_fact(icon: AppIcon, label: String, color: Hsla, bg: Hsla) -> Div {
     h_flex()
         .gap(px(6.))
         .items_center()
@@ -487,7 +483,7 @@ fn hero_fact(icon: IconName, label: String, color: Hsla, bg: Hsla) -> Div {
 
 fn stat_card(
     theme: &Theme,
-    icon: IconName,
+    icon: AppIcon,
     color: Hsla,
     label: &'static str,
     value: String,
