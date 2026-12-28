@@ -10,6 +10,7 @@ mod backend;
 mod icons;
 mod theme;
 mod tray;
+mod tray_menu;
 mod ui;
 mod views;
 
@@ -21,10 +22,11 @@ use gpui_kit::{AppContext, KeyBinding, QuitMode, TaskExt, WindowBounds, WindowOp
 use mouseloom_core::{Config, load_or_init, save_config};
 
 use crate::app::{
-    APP_CONTEXT, AddProfile, EngineSlot, GoButtons, GoOverview, GoProfiles, GoScroll, GoSettings,
-    MouseloomApp, OpenPalette, Quit, ToggleSidebar, ToggleTheme,
+    APP_CONTEXT, AddProfile, CloseTrayMenu, EngineSlot, GoButtons, GoOverview, GoProfiles,
+    GoScroll, GoSettings, MouseloomApp, OpenPalette, Quit, ToggleSidebar, ToggleTheme,
 };
 use crate::backend::EngineHandle;
+use crate::tray_menu::TRAY_MENU_CONTEXT;
 
 const APP_NAME: &str = "Mouseloom";
 const WINDOW_WIDTH: f32 = 1320.0;
@@ -107,6 +109,7 @@ fn run(options: LaunchOptions) {
                 KeyBinding::new("ctrl-5", GoSettings, Some(APP_CONTEXT)),
                 KeyBinding::new("ctrl-,", GoSettings, Some(APP_CONTEXT)),
                 KeyBinding::new("ctrl-n", AddProfile, Some(APP_CONTEXT)),
+                KeyBinding::new("escape", CloseTrayMenu, Some(TRAY_MENU_CONTEXT)),
             ]);
 
             let window_options = WindowOptions {
@@ -126,7 +129,7 @@ fn run(options: LaunchOptions) {
             gpui_kit::open_window(window_options, cx, move |window, cx| {
                 window.set_window_title(APP_NAME);
                 if minimized {
-                    window.minimize_window();
+                    crate::tray::hide_main_window(window);
                 } else {
                     window.activate_window();
                 }
@@ -183,7 +186,7 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<LaunchOptions, S
 
 fn print_help() {
     println!(
-        "{APP_NAME} {} — 本地优先的 Windows 鼠标定制工具\n\n用法：\n  mouseloom [选项]\n\n选项：\n  --config <路径>   使用指定的 JSON 配置文件（默认：%APPDATA%\\Mouseloom\\config.json）\n  --no-hook         仅打开界面做预览，不安装鼠标钩子（开发/截图用）\n  --minimized       以最小化窗口启动（开机自启动使用）\n  -h, --help        显示此帮助\n  -V, --version     显示版本\n\n提示：\n  点击关闭按钮可以选择“最小化到任务栏”或“退出 Mouseloom”。\n  最小化后鼠标规则继续生效；在任务栏通知区域的 Mouseloom 图标上右键\n  可以选择“打开 Mouseloom”“最小化到任务栏”或“退出 Mouseloom”。\n  只有“退出 Mouseloom”或 Ctrl+Q 才会卸载鼠标钩子和输入线程。",
+        "{APP_NAME} {} — 本地优先的 Windows 鼠标定制工具\n\n用法：\n  mouseloom [选项]\n\n选项：\n  --config <路径>   使用指定的 JSON 配置文件（默认：%APPDATA%\\Mouseloom\\config.json）\n  --no-hook         仅打开界面做预览，不安装鼠标钩子（开发/截图用）\n  --minimized       启动后隐藏到任务栏通知区域（开机自启动使用）\n  -h, --help        显示此帮助\n  -V, --version     显示版本\n\n提示：\n  点击关闭按钮可以选择“最小化到托盘”或“退出 Mouseloom”。\n  最小化到托盘后主窗口隐藏，鼠标规则继续生效，任务栏只保留通知区域图标。\n  点击该图标恢复主窗口；右键可暂停规则、切换滚轮反转/速度、打开设置或退出。\n  只有“退出 Mouseloom”或 Ctrl+Q 才会卸载鼠标钩子和输入线程。",
         env!("CARGO_PKG_VERSION")
     );
 }

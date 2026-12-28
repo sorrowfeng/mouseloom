@@ -1,21 +1,24 @@
-# 发布验证报告 — Mouseloom v0.2.3
+# 发布验证报告 — Mouseloom v0.2.4
 
 日期：2026-12-28
 
 ## 结论
 
-**v0.2.3 的 Windows x64 Release exe 可以独立运行。** 把 Release zip 解压到一个新建的空目录后，直接运行其中解压出来的 `mouseloom.exe`：首次启动即为 **Mouseloom Light** 浅色主题，关闭窗口时出现“最小化到任务栏 / 退出 Mouseloom / 取消”选择框；选择最小化后进程保持运行。任务栏通知区域的 Mouseloom 图标带有“打开 Mouseloom / 最小化到任务栏 / 退出 Mouseloom”右键菜单，三个命令都能工作。
+**v0.2.4 的 Windows x64 Release exe 可以独立运行。** 把 Release zip 解压到新建空目录后，直接运行其中解压出来的 `mouseloom.exe`：
 
-**最小化后鼠标钩子继续生效**在 v0.2.3 的 debug 构建上用真实 `WH_MOUSE_LL` 钩子验证：窗口最小化后注入垂直/水平滚轮与中键，探针仍记录 `WHEEL -180`、`HWHEEL 180` 和粘贴文本。验证时有一个旧的 v0.2.2 发布实例正在运行，单实例保护会阻止第二个真实钩子实例，因此 release 包的关闭框、最小化/恢复、任务栏菜单与退出使用 `--no-hook` 预览模式（不占用单实例锁）验证，后台真实钩子的行为使用 debug 测试实例验证。`EngineHandle`、`window.minimize_window()` 与任务栏命令代码在两种构建中使用同一份源码。
+- 首次启动为 **Mouseloom Light**；关闭窗口时出现“最小化到托盘 / 退出 Mouseloom / 取消”选择框。
+- 选择“最小化到托盘”后主窗口**完全隐藏**（`IsWindowVisible=false`，没有任务栏按钮，也没有 `Alt+Tab` 项），只留下任务栏通知区域的 Mouseloom 图标；进程与鼠标引擎继续运行。
+- 右键通知区域图标会打开 **GPUI 自绘的托盘快捷菜单**：可暂停/恢复鼠标规则、反转垂直/水平滚动、切换 7 档速度预设、打开主窗口、打开设置、最小化到托盘和退出。快捷操作立即写入配置并热更新引擎，菜单使用当前 Mouseloom Light/Dark 主题。
+- **最终 Release exe 上验证了真实 `WH_MOUSE_LL` 钩子在主窗口隐藏到托盘后继续生效**：中键粘贴、垂直滚轮反转 `120 → -180`、水平滚轮缩放 `120 → +180` 均符合配置。
 
-同时必须明确边界：它**不是**一个在全新 Windows 安装、Windows 11 实体机上验证过、带数字签名的商业软件。已测环境、验证方法和未覆盖范围如下。
+同时必须明确边界：它**不是**在全新 Windows 安装、Windows 11 实体机上验证过、带数字签名的商业软件；托盘图标受 Windows 通知区域“隐藏的图标”设置管理。已测环境和未覆盖范围如下。
 
 ## 产物
 
 | 文件 | 大小 | SHA-256 |
 | --- | --- | --- |
-| `mouseloom.exe` | 27,589,632 bytes | `8c6043f31af981f026d7cec796e3f04fda61f1e6ac02a26a8ff2f4d19e3dfd00` |
-| `mouseloom-v0.2.3-windows-x64.zip` | 见 Release 资产 | 以 Release 页面的 `SHA256SUMS.txt` 或 `mouseloom-v0.2.3` Release 说明为准 |
+| `mouseloom.exe` | 27,643,904 bytes | `a28a5f28c5841ad932adb42e3fd6ce218b2ddcce2de2b3cc828b1a37fa7735fc` |
+| `mouseloom-v0.2.4-windows-x64.zip` | 见 Release 资产 | 以 Release 页面的 `SHA256SUMS.txt` 或 `mouseloom-v0.2.4` Release 说明为准 |
 
 `SHA256SUMS.txt` 随 Release 单独发布，列出 exe 与 zip 的校验值。zip 内含 `mouseloom.exe`、README、LICENSE、CHANGELOG、`THIRD_PARTY_NOTICES.md`、`licenses/`、`docs/` 与应用图标。zip 的校验值不写进本文件——本文件也在 zip 内，写入后重新打包会改变 zip 的哈希。
 
@@ -23,7 +26,7 @@
 
 ```powershell
 (Get-FileHash .\mouseloom.exe -Algorithm SHA256).Hash.ToLower()
-# 8c6043f31af981f026d7cec796e3f04fda61f1e6ac02a26a8ff2f4d19e3dfd00
+# a28a5f28c5841ad932adb42e3fd6ce218b2ddcce2de2b3cc828b1a37fa7735fc
 ```
 
 ## 测试环境
@@ -31,13 +34,14 @@
 | 项目 | 值 |
 | --- | --- |
 | 操作系统 | Windows 10 专业版，版本 10.0.19045（22H2），x64 |
+| 显示器 | 单个主显示器 1920×1200，缩放 100% |
 | Rust | 1.101.0（`x86_64-pc-windows-msvc`） |
 | GPUI / GPUI Kit | GPUI 0.3.0 / `gpui-kit = "=1.0.0"` |
-| 任务栏依赖 | `tray-icon = 0.25.1`（`muda = 0.20.0`），MIT OR Apache-2.0 |
-| 配置 | 非管理员权限；Preview 与真实钩子测试使用各自的一次性配置 |
-| exe 版本资源 | FileVersion / ProductVersion 均为 `0.2.3` |
+| 任务栏依赖 | `tray-icon = 0.25.1`（仅图标/事件）；`raw-window-handle = 0.6` |
+| 配置 | 非管理员权限；Preview、快捷菜单和真实钩子测试均使用一次性配置副本 |
+| exe 版本资源 | FileVersion / ProductVersion 均为 `0.2.4` |
 
-验证期间机器上运行着一个旧的 v0.2.2 发布实例（保留用于复现“关闭即退出”的问题，未终止）。v0.2.3 的 debug 测试实例通过 `MOUSELOOM_TEST_INSTANCE` 使用独立单实例名，与旧实例并行。本次验证没有修改 Windows 系统鼠标速度、鼠标驱动设置或旧实例的配置；测试产生的进程与自启动项已清理。
+本次验证没有修改 Windows 系统鼠标速度或鼠标驱动设置；测试产生的进程已清理，没有写入 `Mouseloom` 自启动项。
 
 ## 自动化检查
 
@@ -45,84 +49,94 @@
 | --- | --- |
 | `cargo fmt --all --check` | 通过（exit 0） |
 | `cargo clippy --workspace --all-targets -- -D warnings` | 通过（exit 0，0 warnings） |
-| `cargo clippy --release -p mouseloom -- -D warnings` | 通过（exit 0，0 warnings；检查 release 专属未使用导入） |
+| `cargo clippy --release -p mouseloom -- -D warnings` | 通过（exit 0，0 warnings） |
 | `cargo test --workspace` | **28 passed / 0 failed**（应用 11、核心配置 6、核心策略 11） |
 | `cargo build --release -p mouseloom` | 通过，无 warnings |
 
-0.2.3 没有修改滚轮缩放/反转、24 个按键动作和配置格式；0.2.2 的配置与测试资产可继续使用。
+0.2.4 没有修改滚轮缩放/反转、24 个按键动作和配置格式；0.2.3 的配置与测试资产可继续使用。
 
-## 0.2.3 的变更范围
+## 0.2.4 的变更范围
 
-- **关闭请求拦截**：`MouseloomApp::new` 调用 `window.on_window_should_close`，在原生 `WM_CLOSE` 到达时返回 `false` 并打开选择对话框。标题栏关闭按钮、`Alt+F4` 和任务栏按钮的“关闭窗口”都会走同一条路径。已有模态框打开时不会叠加关闭框。
-- **最小化而非销毁**：“最小化到任务栏”只调用 `window.minimize_window()`；窗口和 `EngineHandle` 都存活，因此钩子线程、输入合成线程与规则继续运行。任务栏按钮保留，点击可常规恢复。
-- **任务栏通知区域图标**：`src/tray.rs` 用 `tray-icon` 创建通知区域图标与原生右键菜单。图标来自 exe 内嵌资源（`Icon::from_resource(1, …)`），不新增托盘图片文件；菜单项为“打开 Mouseloom”“最小化到任务栏”“退出 Mouseloom”，分隔符后是退出项。左键单击/双击恢复窗口。
-- **明确退出**：关闭对话框的“退出 Mouseloom”、任务栏菜单的“退出 Mouseloom”和 `Ctrl+Q` 都会调用 `cx.quit()`，让进程真正结束并卸载钩子。仅标题栏的常规最小化按钮或“最小化到任务栏”不会结束引擎。
-- **debug 测试隔离**：`backend::instance` 在 debug 构建中读取 `MOUSELOOM_TEST_INSTANCE` 作为互斥体后缀；release 构建不读取该变量，始终使用 `Local\Mouseloom.SingleInstance`。
-- **依赖与文档**：新增 `tray-icon 0.25.1` / `muda 0.20.0`；更新 `--help`、README、故障排查、架构说明与 `THIRD_PARTY_NOTICES.md`，并新增关闭选择框截图。
+- **真正隐藏到托盘**：关闭选择框的“最小化到托盘”不再调用 `Window::minimize_window()`，而是通过 `raw-window-handle` 取得 Win32 `HWND` 后调用 `ShowWindow(SW_HIDE)`。任务栏按钮与 `Alt+Tab` 项消失，窗口、`EngineSlot::Running(EngineHandle)` 和图形状态仍保留；`--minimized` 启动也改为同一隐藏路径。恢复时 `ShowWindow(SW_SHOW)` + `window.activate_window()`。
+- **自绘 GPUI 托盘快捷菜单**：`src/tray_menu.rs` 在独立的 `WindowKind::PopUp`（`WS_EX_TOOLWINDOW | WS_EX_TOPMOST`）透明窗口里绘制菜单卡片，使用 `popover`、`border`、`primary`、`accent`、`danger` 等主题 token、自绘图标、柔和阴影与圆角。`tray-icon` 只负责通知区域图标和鼠标事件，不再提供原生 Win32 `Menu`。
+- **快速功能**：
+  - 暂停/恢复鼠标规则（主开关）；
+  - 反转垂直滚动、反转水平滚动（开关状态实时显示）；
+  - 7 个滚轮速度预设（0.5×、0.75×、1×、1.25×、1.5×、2×、3×）；
+  - 打开主窗口、打开设置、最小化到托盘、退出 Mouseloom。
+  暂停/反转/速度快捷项调用 `set_global_*` 应用方法，始终作用于全局 `config.settings`（即使主界面正在编辑某个应用场景），并走现有 `commit()` 保存与热更新。
+- **交互**：左键单击/双击通知区域图标恢复并激活主窗口；右键打开菜单，再次右键或按 `Esc` 收起；菜单失焦后自动关闭；菜单操作后保持打开以便连续调整。弹窗根据托盘图标的物理矩形放在图标上方，并限制在主显示器工作区内。
+- **依赖**：直接依赖 `raw-window-handle 0.6`；`tray-icon` 及其传递依赖仍在，但不再挂载 `muda` 菜单。
 
 ## 可移植性与 PE 检查
 
-- 沿用 `.cargo/config.toml` 的 `target-feature=+crt-static`；v0.2.3 exe 的导入表**不包含** `VCRUNTIME140.dll` 或 `api-ms-win-crt-*`。
-- `dumpbin /dependents` 的剩余导入均为 Windows 自带组件：`kernel32.dll`、`advapi32.dll`、`oleaut32.dll`、`uiautomationcore.dll`、`user32.dll`、`gdi32.dll`、`comctl32.dll`、`icuuc.dll`、`shell32.dll`、`api-ms-win-shcore-scaling-l1-1-1.dll`、`ntdll.dll`、`userenv.dll`、`api-ms-win-core-synch-l1-2-0.dll`、`gdiplus.dll`、`ole32.dll`、`combase.dll`、`dwmapi.dll`、`imm32.dll`、`dwrite.dll`、`winmm.dll`、`dcomp.dll`、`dxgi.dll`、`d3d11.dll`、`api-ms-win-core-winrt-l1-1-0.dll`、`api-ms-win-core-winrt-error-l1-1-0.dll`、`bcryptprimitives.dll` 等。`tray-icon` / `muda` 没有引入额外的第三方 DLL。
-- PE：x64、PE32+、subsystem 2（Windows GUI）；文件不是控制台程序，双击不会弹控制台窗口（与前一版本相同的构建配置）。
-- 从 exe 提取的关联图标（32×32）仍为简化后的深墨绿底、正立奶油色鼠标与青色滚轮图标；托盘使用同一个资源。
-- `Get-AuthenticodeSignature`：`NotSigned`。**没有数字签名**。从网络下载后 SmartScreen 可能提示“未知发布者”；这是预期行为，请用上述 SHA-256 与来源核对。详细说明见 [troubleshooting.md](troubleshooting.md)。
+- 沿用 `.cargo/config.toml` 的 `target-feature=+crt-static`；v0.2.4 exe 的导入表**不包含** `VCRUNTIME140.dll` 或 `api-ms-win-crt-*`。
+- `dumpbin /dependents` 的剩余导入均为 Windows 自带组件（`kernel32.dll`、`user32.dll`、`gdi32.dll`、`d3d11.dll`、`dxgi.dll`、`dwrite.dll`、`shell32.dll`、`dwmapi.dll`、`comctl32.dll`、`icuuc.dll` 等）；`raw-window-handle` 不引入新的 DLL，`tray-icon` 使用 Windows Shell/User32 组件。
+- PE：x64、PE32+、subsystem 2（Windows GUI），与之前版本使用同一构建配置。
+- `Get-AuthenticodeSignature`：`NotSigned`。**没有数字签名**。从网络下载后 SmartScreen 可能提示“未知发布者”；请用上述 SHA-256 与来源核对。详细说明见 [troubleshooting.md](troubleshooting.md)。
 
-## 干净目录运行
+## 干净目录运行与最终 Release 验证
 
-将最终 Release zip 解压到一个**新建的空目录**，其中的 exe、docs、licenses 与图标全部来自 zip；没有引用仓库里的 `target/`、源码树或开发用配置。
-
-1. 解压后的 `mouseloom.exe` 的 SHA-256 与预期值 `8c6043f3…e3dfd00` 一致。
-2. `mouseloom.exe --minimized --no-hook --config docs\examples\demo.json` 启动，进程存活，窗口按 `--minimized` 参数最小化。通过不激活窗口的 `ShowWindow(SW_SHOWNOACTIVATE)` 恢复后，首页为 **Mouseloom Light** 浅色，版本为 `v0.2.3`。
-3. 通过 `PostMessage(WM_CLOSE)` 触发与标题栏关闭按钮相同的关闭流程：出现“关闭 Mouseloom？”选择框，含“取消”“退出 Mouseloom”“最小化到任务栏”三个按钮。点击“最小化到任务栏”后窗口变为最小化，进程仍存活，鼠标规则引擎状态仍为运行中（在 debug 构建上同时确认了侧栏仍显示“引擎运行中”）。
-4. 任务栏通知区域的 `tray_icon_app` 隐藏窗口由本进程创建，内含“打开 Mouseloom / 最小化到任务栏 / 退出 Mouseloom”菜单。菜单命令触发后：
-   - “打开 Mouseloom”/左键单击恢复已最小化的窗口；
-   - “最小化到任务栏”再次最小化窗口，进程保持；
-   - “退出 Mouseloom”结束进程，任务栏图标随进程消失。
-5. **后台真实钩子**（v0.2.3 debug 构建，隔离实例名，一次性配置 `hooktest.json`：垂直反转、水平不反转、速度 1.5×、中键 → 粘贴）：向主窗口发送 `WM_CLOSE`，选择“最小化到任务栏”，确认窗口 `IsIconic=true` 且进程存活；随后启动独立 WinForms 探针并用 `mouse_event` 注入一次垂直滚轮、一次水平滚轮与一次中键。探针日志（时间戳略）：
+1. 将最终 `mouseloom-v0.2.4-windows-x64.zip` 解压到新建的空目录，核对解压出的 `mouseloom.exe` SHA-256 与上表一致；文件版本为 `0.2.4`。
+2. **启动即仅托盘**：以 `--minimized --no-hook` 启动后，主窗口 `IsWindowVisible=false`，进程存活，通知区域 `tray_icon_app` 窗口由该进程创建。没有主窗口的 `MainWindowHandle`，也不出现任务栏按钮。
+3. **自绘快捷菜单**（在最终 Release exe 上执行）：
+   - 向托盘窗口发送与真实右键相同的 `TrayIconEvent` 后，进程创建可见的 `Mouseloom 托盘菜单` 窗口（GPUI `WindowKind::PopUp`），窗口获得前台焦点，位置在托盘图标上方并落在主显示器工作区内。
+   - 点击菜单中的快捷控制：全局 `reverse_vertical` 由 `true → false`、`reverse_horizontal` 由 `false → true`、速度变为 `1.5`、`enabled` 变为 `false`；再次点击主开关后 `enabled` 恢复 `true`。配置副本在每次点击后立即更新，菜单保持打开并重新渲染开关/速度状态。
+   - 点击“打开主窗口”：隐藏的主窗口变为可见并获得焦点，菜单窗口关闭。
+   - 再次打开菜单并使其失去激活（`WM_ACTIVATE` → inactive）：菜单自动关闭。再次打开并按 `Esc`：菜单关闭。
+   - 快捷菜单的“打开设置”路径在 v0.2.4 调试构建上额外确认为 `Page::Settings`（图标/标题一致）。
+4. **关闭选择框 → 隐藏到托盘**：对最终 Release exe 的主窗口发送 `WM_CLOSE`，出现关闭选择框；点击“最小化到托盘”后主窗口 `IsWindowVisible=false`，没有任务栏按钮/`MainWindowHandle`，进程仍存活。左键点击通知区域图标后主窗口恢复；右键菜单的“最小化到托盘”再次隐藏主窗口；右键菜单的“退出 Mouseloom”结束进程。
+5. **真实钩子在隐藏后继续生效**（最终 Release exe，一次性配置：垂直反转、水平不反转、速度 1.5×、中键 → 粘贴）：
+   - 正常启动最终 exe 后向主窗口发送 `WM_CLOSE`，选择“最小化到托盘”，确认主窗口隐藏、进程存活；
+   - 启动独立 WinForms 探针，取得键盘焦点，注入中键、垂直滚轮和水平滚轮；
+   - 探针日志（最终 Release exe，时间戳略）：
 
    ```text
-   READY pid=...
+   READY pid=15632
+   TEXT MOUSELOOM-V024-RELEASE-TRAY-OK
    BOX WHEEL -180
    BOX HWHEEL 180
-   TEXT MOUSELOOM-V023-MINIMIZED-OK
    ```
 
-   说明：注入的垂直滚轮 `+120` 经反转 ×1.5 得到 `-180`；水平 `+120` 经 ×1.5 得到 `+180`；中键被吞掉，合成的 `Ctrl + V` 把剪贴板文本粘贴进探针文本框。这些记录都发生在 Mouseloom 窗口**最小化之后**，证明关闭选择为“最小化到任务栏”时鼠标规则没有停。
-6. **退出**：在 debug 构建、以及目标 `target/release` 的最终 exe 的 `--no-hook` 预览模式中，点击关闭对话框里的“退出 Mouseloom”后进程结束；任务栏菜单的退出命令同样结束进程。测试结束后没有由本次测试启动的残留 `mouseloom` 或 `MouseProbe` 进程，也没有写入 `Mouseloom` 自启动项（旧 v0.2.2 实例仍由用户保留，未终止）。
+   中键被吞掉并合成 `Ctrl + V`，成功把剪贴板标记粘贴进探针文本框；垂直滚轮 `+120` 经反转 ×1.5 得到 `-180`；水平滚轮 `+120` 经 ×1.5 得到 `+180`。这些结果都发生在主窗口**完全隐藏**之后，证明“仅托盘图标”状态不会停止鼠标规则。
+6. 测试结束后没有由本次测试启动的 `mouseloom` / `MouseProbe` 进程残留；`Mouseloom` 自启动注册表值不存在。
 
 ## 界面与交互
 
 | 检查 | 验证构建 | 结果 |
 | --- | --- | --- |
-| 默认 Light 首页、侧栏、统计卡、颜色状态点 | Release（最终 zip clean-room） | 通过 |
-| 关闭选择框（点击“取消”） | v0.2.3 调试构建 | 通过；对话框消失、窗口与进程保持 |
-| 关闭选择框（点击“最小化到任务栏”） | Release（最终 zip clean-room） | 通过；窗口最小化、进程存活 |
-| 关闭选择框（点击“退出 Mouseloom”） | 调试构建 + target release 预览 | 通过；进程退出 |
-| 任务栏通知区域图标与右键菜单 | v0.2.3 调试构建 + target release | 通过；菜单可见，三项命令可触发 |
-| 左键单击恢复最小化窗口 | v0.2.3 调试构建（隐藏窗口消息） | 通过 |
-| 最小化后真实滚轮/粘贴规则 | v0.2.3 调试构建（真实 `WH_MOUSE_LL`） | 通过；见上方探针日志 |
-| 通过 `--minimized` 启动后的恢复、最小化、退出 | Release（最终 zip clean-room） | 通过 |
-| 侧栏导航、命令面板、动作选择器、应用选择器等旧交互 | v0.2.1 / v0.2.2 调试构建 | 未改动相关逻辑；本轮未全量重跑所有保存路径 |
+| `--minimized` 启动只有托盘图标、无主窗口/任务栏按钮 | Release | 通过 |
+| 首次启动为 Mouseloom Light、新图标 | 调试/Release 目视 | 通过 |
+| 托盘右键打开 GPUI 自绘菜单并获得焦点 | Release | 通过 |
+| 快捷控制：暂停/恢复、垂直反转、水平反转、速度预设、配置保存 | Release | 通过 |
+| 菜单再次右键/Esc/失焦关闭 | Release | 通过（失焦用 `WM_ACTIVATE` 模拟） |
+| “打开主窗口”显示隐藏窗口并关闭菜单 | Release | 通过 |
+| “打开设置”跳转设置页 | 调试构建 | 通过 |
+| 关闭选择框“最小化到托盘”隐藏主窗口 | Release | 通过 |
+| 左键单击托盘图标恢复主窗口 | Release | 通过 |
+| 托盘菜单“最小化到托盘”隐藏主窗口 | Release | 通过 |
+| 托盘菜单“退出 Mouseloom”结束进程 | Release | 通过 |
+| 主窗口隐藏后真实鼠标钩子继续生效 | Release（最终 exe） | 通过 |
+| 侧栏导航、动作选择器、应用选择器、命令面板等旧交互 | 旧版本调试构建 | 相关逻辑未改动；本轮未全量重跑所有保存路径 |
 
-`MOUSELOOM_TRACE=1` 的逐事件日志只在 debug 构建中输出；release 不包含逐事件日志。界面截图通过真实窗口的 `PrintWindow` 获取；对标题栏/关闭请求使用窗口消息，对任务栏通知区域菜单使用 `tray-icon` 的真实菜单子类与 `WM_COMMAND` 路径，对菜单项至少有一次真实鼠标点击验证（`最小化到任务栏`）。
+界面截图使用 `PrintWindow` 与桌面截图；托盘窗口通过隐藏的 `tray_icon_app` 窗口投递与真实鼠标一致的窗口消息，以及向 GPUI 弹窗投递鼠标/键盘消息完成点击与快捷键验证。菜单显示位置、快捷控制写入、隐藏/恢复、退出与真实钩子均经过实际进程验证。
 
 ## 本次没有证明的事情
 
 - **不是全新 Windows 安装测试**：验证机装有 Visual Studio 和开发工具；通过静态 CRT 与导入表检查确认 exe 不依赖 VC++ Redistributable，但没有在没有任何开发工具的空白 Windows 虚拟机里重装测试。
 - **Windows 11 没有在实体机上单独验证**；当前实测为 Windows 10 22H2 build 19045。
+- **混合 DPI / 多显示器下的弹窗定位未单独实测**：当前显示器为单主屏 1920×1200、100% 缩放；`tray_menu_bounds()` 使用主显示器工作区与主窗口缩放因子，并做了工作区钳制。多显示器和 125%/150% 缩放下的精确位置欢迎反馈。
+- **任务栏通知区域图标的可见性由 Windows 控制**：Windows 10 可能把新图标放进 `∧` 溢出区，应用无法强制固定；用户可手动把图标拖到任务栏。任务栏按钮的原生菜单由 Windows 提供（隐藏后没有任务栏按钮）。
 - **不是代码签名发布**：没有证书，SmartScreen 信誉不会自动建立。
-- **最终 Release exe 的真实钩子路径未在本轮重跑**：由于旧 v0.2.2 实例仍占用标准单实例互斥体，最终 Release exe 以 `--no-hook` 验证 UI、关闭选择、最小化、通知区域菜单和退出；真实钩子与“最小化后继续生效”使用 v0.2.3 debug 构建验证。关闭拦截、tray 轮询、引擎生命周期与退出路径不依赖 debug-only 开关；release-only clippy 也通过。
-- **任务栏通知区域图标的可见性由 Windows 控制**：Windows 10 可能把新图标放进 `∧` 溢出区，应用无法强制固定；右键菜单在图标上可用，用户可手动固定。任务栏按钮的 Windows 原生右键菜单不受应用控制。
 - **不保证控制所有程序的输入**：以管理员身份运行的程序、使用 Raw Input/反作弊的游戏、远程桌面或安全桌面可能忽略合成输入；`WH_MOUSE_LL` 无法可靠区分具体鼠标硬件，因此没有每设备配置。
 - 没有在物理鼠标硬件滚轮上做人工手感评测；事件探针验证的是 hook 逻辑与系统输入输出。
-- 没有自动化 GUI 回归测试；关闭选择/任务栏菜单通过真实窗口消息与一次实际菜单点击完成验证。旧交互的最近一次完整复测在 v0.2.1，本轮未全量重跑。
+- 没有自动化 GUI 回归测试套件。本次关闭/托盘/菜单验证由发布前手动脚本驱动真实窗口消息完成，不是 CI 中的自动 UI 测试。
 - **主题不持久化是已知行为**：浅色为每次启动的默认值，当前会话可切到深色但不会写进配置。详见 [troubleshooting.md](troubleshooting.md)。
 
 ## 维护者复现清单
 
 ```powershell
-# 1. 自动化检查（debug 与 release 的 cfg 都要检查）
+# 1. 自动化检查
 cargo fmt --all --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo clippy --release -p mouseloom -- -D warnings
@@ -134,23 +148,21 @@ dumpbin /nologo /headers target\release\mouseloom.exe
 dumpbin /nologo /dependents target\release\mouseloom.exe
 Get-FileHash target\release\mouseloom.exe -Algorithm SHA256
 
-# 3. 解压 Release zip 到一个空目录，只运行解压出的 exe：
+# 3. 解压 Release zip 到空目录，运行解压出的 exe：
 #    .\mouseloom.exe --minimized --no-hook --config .\docs\examples\demo.json
-#    恢复窗口后发送 WM_CLOSE：应出现关闭选择框；
-#    点击“最小化到任务栏”：窗口最小化、进程仍存活；
-#    在通知区域图标上左键应恢复窗口，右键菜单应含三个命令；
-#    用“退出 Mouseloom”结束进程并确认任务栏图标消失。
+#    确认主窗口不可见、进程存活，并只出现通知区域图标（Win10 可能在 ∧ 溢出区）。
+#    左键点击图标：主窗口应恢复；右键：应出现 GPUI 自绘菜单。
+#    在菜单里依次点击反转/速度/暂停/恢复，确认配置副本更新且菜单保持打开；
+#    点击“打开主窗口”，确认主窗口恢复且菜单关闭；再次打开菜单验证 Esc/失焦关闭；
+#    点击“最小化到托盘”应隐藏主窗口，点击“退出 Mouseloom”应结束进程。
 
-# 4. 后台真实钩子测试（在已有实例运行时，debug 构建可隔离单实例）：
-#    $env:MOUSELOOM_TEST_INSTANCE = "dev"
-#    cargo run -p mouseloom -- --config .dev\hooktest.json
-#    - 对窗口发送 WM_CLOSE，选择“最小化到任务栏”
-#    - 启动 WinForms 文本框探针，取得键盘焦点，注入 mouse_event：
-#      垂直 +120、水平 +120、中键按下/抬起；中键前尽快写入剪贴板标记
-#    - 断言探针记录 WHEEL -180、HWHEEL 180、文本框中出现剪贴板标记
+# 4. 关闭选择框 → 最小化到托盘：
+#    .\mouseloom.exe --config .\hooktest.json   # 一次性 hooktest：反转、1.5×、中键粘贴
+#    发送 WM_CLOSE，点击“最小化到托盘”，确认主窗口 IsWindowVisible=false 且进程存活；
+#    用 WinForms 探针取得焦点，注入中键、垂直 +120、水平 +120；
+#    断言探针记录 TEXT、WHEEL -180、HWHEEL 180。
 
-# 5. 退出后确认没有测试用 mouseloom/MouseProbe 进程；
-#    确认 HKCU Run 中没有由本次测试写入的 Mouseloom 自启动值。
+# 5. 退出后确认没有测试用 mouseloom/MouseProbe 进程，HKCU Run 中无本次写入的 Mouseloom 值。
 ```
 
 如有与上述记录不一致的复现结果，请附上 Windows 版本（`winver`）、exe 的 SHA-256 和完整步骤提交 issue。

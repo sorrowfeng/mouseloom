@@ -93,7 +93,7 @@ impl MouseloomApp {
                                     div()
                                         .text_xs()
                                         .text_color(theme.muted_foreground)
-                                        .child("登录后以最小化窗口启动，鼠标规则立即生效。"),
+                                        .child("登录后隐藏到任务栏通知区域，鼠标规则立即生效。"),
                                 ),
                         )
                         .child(

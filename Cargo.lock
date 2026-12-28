@@ -4094,12 +4094,13 @@ dependencies = [
 
 [[package]]
 name = "mouseloom"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "arc-swap",
  "gpui-kit",
  "mouseloom-core",
  "parking_lot 0.13.0",
+ "raw-window-handle",
  "tempfile",
  "thiserror 2.0.24",
  "tray-icon",
@@ -4110,7 +4111,7 @@ dependencies = [
 
 [[package]]
 name = "mouseloom-core"
-version = "0.2.3"
+version = "0.2.4"
 dependencies = [
  "serde",
  "serde_json",

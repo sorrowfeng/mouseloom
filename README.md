@@ -32,11 +32,11 @@
 
 | 文件 | 内容 |
 | --- | --- |
-| `mouseloom-v0.2.3-windows-x64.zip` | `mouseloom.exe`、README、LICENSE、CHANGELOG、第三方许可、docs 与截图 |
+| `mouseloom-v0.2.4-windows-x64.zip` | `mouseloom.exe`、README、LICENSE、CHANGELOG、第三方许可、docs 与截图 |
 | `mouseloom.exe` | 单独的 Windows x64 可执行文件 |
 | `SHA256SUMS.txt` | 发布文件的 SHA-256 校验值 |
 
-**运行要求：** Windows 10（建议 22H2 或更新）或 Windows 11，x64。v0.2.3 使用静态 MSVC C 运行库构建，**不需要**单独安装 VC++ Redistributable；其余依赖是 D3D11、DXGI、DirectWrite、DWM 等 Windows 自带组件。
+**运行要求：** Windows 10（建议 22H2 或更新）或 Windows 11，x64。v0.2.4 使用静态 MSVC C 运行库构建，**不需要**单独安装 VC++ Redistributable；其余依赖是 D3D11、DXGI、DirectWrite、DWM 等 Windows 自带组件。
 
 **关于 SmartScreen 与数字签名：** 当前 release **没有购买代码签名证书，是未签名程序**。首次从浏览器下载运行时，Windows SmartScreen 可能提示“未知发布者”，这是未签名程序的正常表现，不代表文件一定损坏。请只从本仓库的 Release 下载，并用校验值核对：
 
@@ -76,7 +76,7 @@ Mouseloom 是一次更轻的尝试：
 | **应用场景** | 从当前打开的应用窗口里选一个，立即保存一套独立的滚轮与按键设置；目前按前台进程的可执行文件名进行不区分大小写的匹配。 |
 | **即时生效** | 每次修改都会自动保存为 JSON，同时热更新给鼠标引擎；右上角总开关可随时暂停全部规则。 |
 | **界面与主题** | 参考 still-gpui 的暖纸/墨色/青绿视觉系统；Mouseloom Light / Dark 两套完整主题、可折叠侧栏、`Ctrl+K` 命令面板、GPUI Kit 的 Button / Switch / Dialog / Notification。 |
-| **桌面细节** | 关闭时可选择**最小化到任务栏**（鼠标规则继续生效）或退出；任务栏通知区域图标支持右键菜单与左键恢复；支持开机自启动（登录后最小化并保持引擎运行）、单实例保护和损坏配置的自动备份与恢复。 |
+| **桌面细节** | 关闭时可选择**最小化到托盘**（主窗口隐藏、只保留通知区域图标，鼠标规则继续生效）或退出；任务栏通知区域图标有主题一致的自绘快捷菜单与左键恢复；支持开机自启动（登录后仅托盘图标并保持引擎运行）、单实例保护和损坏配置的自动备份与恢复。 |
 
 <p align="center">
   <img src="docs/screenshots/picker.png" width="49%" alt="动作选择器，展示全部 24 个动作" />
@@ -92,17 +92,26 @@ Mouseloom 是一次更轻的尝试：
 
 更多界面截图：[滚轮](docs/screenshots/scroll.png) · [按键](docs/screenshots/buttons.png) · [命令面板](docs/screenshots/palette.png) · [深色概览](docs/screenshots/overview-dark.png)
 
-## 关闭、最小化与任务栏
+## 关闭、托盘与快捷菜单
 
-![关闭 Mouseloom 时选择最小化到任务栏或退出](docs/screenshots/close-prompt.png)
+![关闭 Mouseloom 时选择最小化到托盘或退出](docs/screenshots/close-prompt.png)
 
 点击标题栏关闭按钮或按 `Alt+F4` 不会直接退出，而是先让你选择：
 
-- **最小化到任务栏**：窗口收起，任务栏按钮保留；鼠标钩子、后台线程和当前规则继续运行。
+- **最小化到托盘**：主窗口**完全隐藏**，不再占用任务栏按钮或 `Alt+Tab`；鼠标钩子、后台线程和当前规则继续运行。任务栏通知区域只留下 Mouseloom 图标。
 - **退出 Mouseloom**：真正停止程序，卸载鼠标钩子并移除任务栏通知区域图标。`Ctrl+Q` 也会直接退出。
 - **取消**：保持当前窗口与规则不变。
 
-程序运行时，任务栏通知区域（系统托盘）会有 Mouseloom 图标：左键单击或双击恢复窗口；右键菜单提供“打开 Mouseloom”“最小化到任务栏”“退出 Mouseloom”。Windows 10 可能把新出现的通知区域图标先放进 `∧` 溢出区，将它拖到任务栏即可固定显示。
+程序运行时，任务栏通知区域（系统托盘）会有 Mouseloom 图标：
+
+- **左键单击或双击**：恢复并激活主窗口。Windows 10 可能把新出现的通知区域图标先放进 `∧` 溢出区，将它拖到任务栏即可固定显示。
+- **右键**：在图标旁打开 GPUI 自绘的快捷菜单（跟随当前 Light/Dark 主题，不使用系统经典菜单）：
+
+<p align="center">
+  <img src="docs/screenshots/tray-menu.png" width="340" alt="Mouseloom 托盘快捷菜单" />
+</p>
+
+  菜单内可以直接：**暂停/恢复鼠标规则**、**反转垂直滚动**、**反转水平滚动**、选择 7 个**滚轮速度预设**之一、**打开主窗口**、**打开设置**、**最小化到托盘**、**退出 Mouseloom**。这些快捷控制始终作用于**全局设置**并立即保存与生效，即使主界面当时正在编辑某个应用场景。点击菜单外部或按 `Esc` 关闭菜单；再次右键通知区域图标也可以收起。
 
 ## 界面设计：参考 still-gpui，使用 GPUI Kit
 
@@ -114,9 +123,9 @@ Mouseloom 是一次更轻的尝试：
 - **两套完整主题**：`themes/mouseloom.json` 提供 “Mouseloom Light / Dark”；**默认使用 Mouseloom Light 浅色主题**，可通过标题栏按钮或 `Ctrl+Shift+T` 切换到深色，切换后同一套布局立即适配。主题色板和 token 结构改编自 still-gpui 的 Still 主题（MIT），详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 - **自绘的简洁图标**：v0.2.2 起，侧栏、命令面板页面项、主页主视觉、统计卡与页面标题使用 `crates/mouseloom-app/assets/icons/app/` 中的 11 个自绘单色线性图标：单个圆角概览卡、短轮标鼠标、无光芒指针、双卡片、双滑杆、单弧仪表、无勾盾牌和简单箭头。图标只由一两种几何形组成；标准窗口控件（搜索、明暗主题、关闭等）仍使用 GPUI Kit 的 Lucide 图标。
 - **布局节奏**：暖色近黑背景、低对比度卡片、青绿主色与少量图表色；概览页的渐变主卡 + 右侧“此刻的生效规则”卡片、三列统计卡、底部隐私条，沿用 Still Today 页的信息层级。
-- **Windows 细节**：GPUI Kit `TitleBar` 的自定义拖拽区域在 Windows 上会作为原生 `HTCAPTION`；Mouseloom 把可点击的标题栏控件作为独立、可遮挡的图层画在 `TitleBar` 之上，同时保留原生拖拽与最小化/最大化/关闭按钮。关闭请求由 `WM_CLOSE` 拦截并转为选择对话框；任务栏通知区域图标由 `src/tray.rs` 管理，使用与 exe 相同的嵌入图标。
+- **Windows 细节**：GPUI Kit `TitleBar` 的自定义拖拽区域在 Windows 上会作为原生 `HTCAPTION`；Mouseloom 把可点击的标题栏控件作为独立、可遮挡的图层画在 `TitleBar` 之上，同时保留原生拖拽与最小化/最大化/关闭按钮。关闭请求由 `WM_CLOSE` 拦截并转为选择对话框；`src/tray.rs` 用 `ShowWindow(SW_HIDE)` 真正隐藏主窗口并管理通知区域图标；右键菜单由 `src/tray_menu.rs` 的 GPUI `WindowKind::PopUp` 窗口绘制，因此能复用主题 token，而不是使用不可定制的原生 Win32 菜单。
 
-界面源码位于 `crates/mouseloom-app/src/views/`（各页面与侧栏）、`app.rs`（状态、对话框、命令面板、标题栏）、`ui.rs`（小型展示助手）与 `themes/mouseloom.json`。
+界面源码位于 `crates/mouseloom-app/src/views/`（各页面与侧栏）、`app.rs`（状态、对话框、命令面板、标题栏）、`tray_menu.rs`（托盘快捷菜单）、`ui.rs`（小型展示助手）与 `themes/mouseloom.json`。
 
 ### 图标
 
@@ -164,7 +173,7 @@ cargo run -p mouseloom -- --no-hook --config docs\examples\demo.json
 | --- | --- |
 | `--config <路径>` | 使用指定的 JSON 配置，而不是 `%APPDATA%\Mouseloom\config.json`。 |
 | `--no-hook` | 只打开界面；不安装鼠标钩子、不拦截输入，也不占用单实例锁。 |
-| `--minimized` | 以最小化窗口启动；开机自启动项使用它。 |
+| `--minimized` | 启动后隐藏到任务栏通知区域，只保留托盘图标；开机自启动项使用它。 |
 | `-h`, `--help` | 打印帮助。 |
 | `-V`, `--version` | 打印版本。 |
 
@@ -174,7 +183,7 @@ cargo run -p mouseloom -- --no-hook --config docs\examples\demo.json
 2. **按键**：点击某一行的动作按钮，打开动作选择器。选择“粘贴”后，选中文字再按鼠标中键会发送一次 `Ctrl + V`；选择鼠标按键类动作时，按下与抬起会成对发送，不会卡键。
 3. **应用场景**：在“应用场景”页点“添加应用场景”，从当前有可见窗口的应用里选一个。新场景会复制当前全局设置，之后可独立调整。当该应用在前台时，使用它的设置；其余时间继续使用全局设置。
 4. **暂停**：右上角总开关关闭后，钩子立即放行全部滚轮和按键事件，但不会丢失你的规则；再次打开即可继续。
-5. **关闭**：点右上角关闭按钮时选择“最小化到任务栏”，程序会在后台继续工作；需要退出时选“退出 Mouseloom”，或在任务栏通知区域图标的右键菜单里退出。
+5. **关闭**：点右上角关闭按钮时选择“最小化到托盘”，主窗口会完全隐藏，程序只留通知区域图标并继续工作；点击该图标可恢复主窗口，右键快捷菜单可以暂停规则、切换反转/速度、打开设置或退出。
 
 > 鼠标左键和右键不会被接管。这是有意为之：只允许重映射中键和两个侧键，以免把自己锁在无法点击“暂停”的状态里。
 
@@ -259,19 +268,19 @@ cargo run -p mouseloom -- --no-hook --config docs\examples\demo.json
 
 ## 验证：这个 exe 真的能用吗？
 
-**简短回答：v0.2.3 的发布 exe 在 Windows 10 22H2（19045，x64）上通过了从干净目录解压启动、默认浅色界面、关闭选择框、最小化到任务栏、通知区域图标/右键菜单和退出流程的验证。** “最小化后真实鼠标钩子继续生效”在 v0.2.3 的调试构建上验证（验证时旧版发布实例仍占用单实例锁）：窗口最小化后，探针仍记录到垂直滚轮 `120 → -180`、水平滚轮 `120 → +180`，中键映射的粘贴也成功写入。
+**简短回答：v0.2.4 的最终 Release exe 在 Windows 10 22H2（19045，x64）上通过了从干净目录解压启动、仅托盘启动、关闭选择框、自绘快捷菜单、全局快捷控制、隐藏/恢复、真实鼠标钩子在隐藏后继续生效以及退出流程的验证。** 验证覆盖了最终 Release zip 解压出的 exe，而不只是编译通过。
 
 发布前会检查：
 
 - 从空的临时目录解压 Release zip，只运行解压出来的 `mouseloom.exe`，不依赖开发目录、DLL 或 VC++ Redistributable；
 - PE 头为 x64 GUI 子系统，导入表不再包含 `VCRUNTIME140.dll` 或 `api-ms-win-crt-*`（静态 CRT）；
-- `--no-hook` 预览窗口实际渲染：首次启动即为浅色，主窗口和通知区域都使用新的简化图标；
-- 触发 `WM_CLOSE` 后出现关闭选择框；选择“最小化到任务栏”后窗口最小化但进程、`EngineHandle` 和任务栏按钮都保留；
-- 任务栏通知区域图标的右键菜单可以“打开 Mouseloom”“最小化到任务栏”“退出 Mouseloom”；选择退出会结束进程并移除任务栏按钮；
-- 最小化后的真实 `WH_MOUSE_LL` 钩子（调试构建）：探针记录 `WHEEL -180`、`HWHEEL 180`、`TEXT MOUSELOOM-V023-MINIMIZED-OK`；
+- `--minimized --no-hook` 启动后主窗口 `IsWindowVisible=false`、进程存活，只留下任务栏通知区域图标（没有任务栏按钮和 `Alt+Tab` 项）；
+- 右键通知区域图标会出现 **GPUI 自绘快捷菜单**并获得焦点；点击暂停/恢复、垂直/水平反转、速度预设后，配置副本即时更新且菜单保持打开；点击“打开主窗口”会恢复隐藏窗口并关闭菜单；失焦与 `Esc` 都会关闭菜单；
+- 关闭选择框选择“最小化到托盘”后主窗口完全隐藏，进程仍存活；左键单击托盘图标可恢复窗口；菜单“最小化到托盘”隐藏窗口，菜单“退出 Mouseloom”结束进程；
+- 主窗口隐藏后，最终 Release exe 的真实 `WH_MOUSE_LL` 钩子仍记录 `WHEEL -180`、`HWHEEL 180`、`TEXT MOUSELOOM-V024-RELEASE-TRAY-OK`（中键粘贴）；
 - 28 项自动化测试通过，`cargo fmt --all --check`、`cargo clippy --workspace --all-targets -- -D warnings` 与 release 目标的 `cargo clippy --release -p mouseloom -- -D warnings` 均通过。
 
-添加/删除场景、动作选择器、命令面板与 `Ctrl+K`、侧栏折叠等交互已经在旧版本的调试构建上验证；0.2.3 没有改动这些状态逻辑，本轮也没有重跑所有保存路径。完整说明见验证报告。
+添加/删除场景、动作选择器、命令面板与 `Ctrl+K`、侧栏折叠等交互已经在旧版本的调试构建上验证；0.2.4 没有改动这些状态逻辑，本轮也没有重跑所有保存路径。完整说明见验证报告。
 
 **边界与诚实说明：** 本机实测环境是 Windows 10 22H2；Windows 11 尚未在实体机上单独验证。exe 未做代码签名，SmartScreen 可能提示“未知发布者”。以管理员身份运行的程序、使用 Raw Input/反作弊的游戏可能忽略合成输入；这属于低级钩子方案的已知限制。完整记录、校验值和复现步骤见 **[验证报告](docs/verification.md)**。
 
@@ -309,7 +318,8 @@ crates/
     src/app.rs        状态迁移、Root 对话框、命令面板、标题栏
     src/theme.rs      GPUI Kit 主题注册与明暗切换
     src/icons.rs      自绘界面图标的注册与资产委托
-    src/tray.rs       任务栏通知区域图标、右键菜单与 Tray 所有权
+    src/tray.rs       通知区域图标、隐藏/恢复主窗口的 Win32 包装与定位
+    src/tray_menu.rs  自绘托盘快捷菜单（GPUI PopUp、主题 token、快捷操作）
     assets/           应用图标（.ico / .png）与 assets/icons/app/ 下的 11 个自绘 SVG
 themes/
   mouseloom.json      Mouseloom Light / Dark 语义 token（改编自 still-gpui）
@@ -328,14 +338,14 @@ scripts/make_icon.py  生成应用图标（需要 Pillow）
 
 ## 已知限制与路线图
 
-Mouseloom 0.2.3 是一个**可用的 MVP**，不是 LinearMouse 的完整移植。当前明确不做或尚未支持：
+Mouseloom 0.2.4 是一个**可用的 MVP**，不是 LinearMouse 的完整移植。当前明确不做或尚未支持：
 
 - 目标平台是 Windows 10/11；本机实测为 Windows 10 22H2，macOS 和 Linux 后端仍欢迎社区贡献。
 - 没有平滑滚动/惯性滚动、指针加速度、系统指针速度或 DPI 调节；这些是路线图项目，不是隐藏功能。
 - 仅支持中键、后退键和前进键三个按键来源；不做左/右键重映射。尚不支持按键组合、长按、滑动手势或每个设备独立配置（`WH_MOUSE_LL` 本身不提供稳定的物理设备标识）。
 - 以更高完整性级别运行的前台程序可能无法被普通权限进程读取，此时会安全地回退到全局设置。
 - 使用 Raw Input 或反作弊保护的程序可能忽略合成输入；这类程序不保证兼容。
-- 发布二进制**未签名**；暂时没有自动更新器。开机启动以最小化到任务栏的方式工作，任务栏通知区域图标提供打开、最小化和退出菜单。
+- 发布二进制**未签名**；暂时没有自动更新器。开机启动以隐藏到任务栏通知区域的方式工作，通知区域图标提供自绘快捷菜单（暂停规则、反转、速度预设、打开设置/窗口、最小化和退出）。
 - 明暗主题的选择保留在当前会话，不写入配置文件；重新启动后默认使用浅色主题。
 - 所有界面与文档目前以中文为主；欢迎补充翻译。
 

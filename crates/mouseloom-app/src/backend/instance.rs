@@ -63,7 +63,9 @@ pub fn show_already_running() {
     unsafe {
         let _ = MessageBoxW(
             None,
-            w!("Mouseloom 已经在运行。\n\n请切换到已经打开的主窗口，或先完全退出它再重新启动。"),
+            w!(
+                "Mouseloom 已经在运行。\n\n请点击任务栏通知区域的 Mouseloom 图标恢复主窗口，或先完全退出它再重新启动。"
+            ),
             w!("Mouseloom"),
             MB_OK | MB_ICONINFORMATION,
         );

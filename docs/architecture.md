@@ -93,11 +93,15 @@ enum Injection {
 ### 窗口关闭与后台常驻
 
 - `MouseloomApp::new` 通过 `window.on_window_should_close` 注册关闭拦截。回调始终返回 `false`，防止原生 `WM_CLOSE` 直接销毁窗口；随后用 `WeakEntity` 调用 `handle_close_request`。如果窗口已有一个活动的 GPUI Kit 对话框，就保持现状；否则打开“关闭 Mouseloom？”选择框。
-- 选择“最小化到任务栏”时只调用 `window.minimize_window()`。窗口与 `EngineSlot::Running(EngineHandle)` 都还存在，因此钩子线程和输入合成线程继续运行。
+- 选择“最小化到托盘”时不做普通的最小化，而是通过 `raw_window_handle` 取得主窗口的 Win32 `HWND`，调用 `ShowWindow(SW_HIDE)`。主窗口、`EngineSlot::Running(EngineHandle)` 与图形资产都还存在，因此钩子线程和输入合成线程继续运行；但窗口不再是任务栏按钮，也不会出现在 `Alt+Tab` 中。`--minimized` 启动走同样的隐藏路径。
+- 左键单击/双击通知区域图标、或快捷菜单的“打开主窗口”，会先 `ShowWindow(SW_SHOW)` 再调用 `GPUI Window::activate_window()` 并刷新窗口；因此从托盘恢复后仍是原来的页面与状态。
 - 选择“退出 Mouseloom”或命令面板/快捷键触发的 `Quit` 调用 `cx.quit()`，平台通过 `PostQuitMessage` 结束事件循环；进程退出时 `EngineHandle::drop()` 按上面的顺序卸载钩子并释放合成按键。`Ctrl+Q` 是显式的直接退出路径。
-- `src/tray.rs` 的 `Tray::install()` 用 `tray-icon` 创建通知区域图标和原生弹出菜单。它使用 exe 的内嵌图标资源（`Icon::from_resource(1, ...)`），不需要额外的托盘图片文件。`Tray` 存放在 `MouseloomApp._tray` 中，保证图标、菜单和菜单项的生命周期覆盖整个应用。
-- `MouseloomApp::start_tray_monitor` 在 GPUI 前台任务里每 80 ms 检查一次 `TrayIconEvent` 与 `MenuEvent`：左键单击/双击和“打开 Mouseloom”调用 `window.activate_window()`（它会在最小化时恢复窗口），“最小化到任务栏”调用 `window.minimize_window()`，“退出 Mouseloom”调用 `cx.quit()`。
-- 通知区域图标创建失败不会阻止主窗口和鼠标引擎运行：错误写入标准错误，关闭选择框仍可最小化或退出。通知区域的图标始终受 Windows 的“隐藏的图标”设置影响，应用不能强制把它固定在任务栏。
+- `src/tray.rs` 的 `Tray::install()` 只用 `tray-icon` 创建通知区域图标与接收鼠标事件，不再向它提供 `Menu`（因此不会显示原生 Win32 菜单）。图标来自 exe 内嵌资源（`Icon::from_resource(1, ...)`）；`Tray` 存放在 `MouseloomApp._tray` 中。
+- 右键菜单由 `src/tray_menu.rs` 的 `TrayMenu` 视图绘制在一个独立的 GPUI `WindowKind::PopUp` 窗口中：无标题栏、`WS_EX_TOOLWINDOW` 不占任务栏、`WS_EX_TOPMOST` 浮在上方，背景设为透明并在窗口内留出阴影边距，卡片使用主题的 `popover`、`border`、`primary`、`accent`、`danger` 等 token。菜单因此跟随当前 Mouseloom Light/Dark，而不是受系统经典菜单样式限制。
+- `MouseloomApp::start_tray_monitor` 在 GPUI 前台任务里每 80 ms 检查一次 `TrayIconEvent`。左键单击/双击恢复主窗口；右键根据 `tray-icon` 提供的图标物理矩形，经 `tray_menu_bounds()` 换算为当前窗口缩放后的逻辑坐标，优先放在图标上方并限制在主显示器工作区内。`WindowKind::PopUp` 与透明背景均直接由 GPUI 实现。
+- 打开后的菜单窗口由 `TrayMenu` 保留 `WindowHandle`；再次右键会先移除旧窗口再打开，实现切换。`WindowOptions` 使弹窗获得焦点，`TrayMenu` 每 70 ms 检查 `Window::is_window_active()`，失焦后 `remove_window()`，同时支持 `Esc` 与任意菜单动作关闭（`MOUSELOOM_TEST_INSTANCE` 的 debug 隔离不参与此逻辑）。失焦轮询设有约 1 秒的兜底，避免 Windows 拒绝激活时菜单无法关闭。
+- 菜单中的暂停/恢复、反转、速度按钮调用 `toggle_enabled`/`set_global_reverse_*`/`set_global_scroll_speed` 等应用方法：这些方法始终写全局 `config.settings`，即使主界面当前 `edit_target` 指向某个应用场景，并且都走 `commit()` 立即保存与热更新引擎。菜单读取主 `Entity<MouseloomApp>` 的当前状态后重绘，点击快捷控制不会关闭菜单。
+- 通知区域图标创建失败不会阻止主窗口和鼠标引擎运行：错误写入标准错误，关闭选择框仍可隐藏到托盘或退出。通知区域的图标始终受 Windows 的“隐藏的图标”设置影响，应用不能强制把它固定在任务栏。
 
 ### 单实例
 
@@ -206,7 +210,8 @@ enum PendingPress {
 - `foreground_exe`：仅用于展示“当前生效”；
 - `dark`：当前是 Mouseloom Dark 还是 Mouseloom Light（会话内状态）；
 - `sidebar_collapsed`：GPUI Kit Sidebar 的折叠状态；
-- `_tray`：通知区域图标、原生菜单和菜单项的所有者。
+- `_tray`：通知区域图标的所有者；菜单弹窗是独立的 GPUI 窗口，由 `TrayMenu` 持有主应用实体；
+- `main_window`：主窗口的 `AnyWindowHandle`，供托盘快捷操作显示/隐藏主窗口。
 
 视图在 `src/views/{overview,scroll,buttons,profiles,settings}.rs`，侧栏在 `src/views/mod.rs`，展示助手在 `src/ui.rs`。它们只做渲染与事件转发。状态迁移集中在 `src/app.rs`，例如 `set_scroll_speed`、`choose_action`、`remove_profile`。所有修改最后都经过 `commit()`。
 
@@ -243,6 +248,6 @@ GPUI Kit 的 `TitleBar` 在 Windows 上通过 `window_control_area(WindowControl
 - `mouseloom-app` 的单元/集成测试覆盖：参数解析、配置恢复与备份、前台/滚轮/X 键解码、动作到鼠标/键盘输出的映射、修饰键释放顺序、32 位注入标签不变量。
 - 真实事件流验证（手动）：用带 `WS_EX_TOPMOST` 的 WinForms 文本框探针 + `mouse_event` 注入，验证 `120 → -180`（垂直反转 ×1.5）、`120 → +180`（水平不反转 ×1.5）、中键→`Ctrl+V` 剪贴板粘贴、XBUTTON1→Forward（探针记录 `XDOWN 2`/`XUP 2`），并观察日志确认所有合成事件都因标签而放行，没有反馈循环。
 - GPUI Kit 界面验证（手动，Windows 10 22H2）：深/浅主题切换、可折叠侧栏、标题栏“跳转到…”与主题按钮、`Ctrl+K` 命令面板的打开与运行、动作选择器（24 个动作）、应用选择器（添加场景）、移除确认对话框、关闭选择框，以及添加/移除后的通知与配置写回。
-- 后台常驻验证（手动）：在窗口上触发 `WM_CLOSE` 后确认选择框出现；选择“最小化到任务栏”后窗口最小化但进程存活，鼠标探针仍观察到滚轮反转/缩放与中键粘贴；通过隐藏的 `tray_icon_app` 窗口触发左键恢复、右键菜单及三个菜单命令，并确认“退出”会终止进程。
+- 后台常驻验证（手动）：在窗口上触发 `WM_CLOSE` 后确认选择框出现；选择“最小化到托盘”后主窗口 `IsWindowVisible=false`（无任务栏按钮、无 `Alt+Tab` 项）而进程存活，鼠标探针仍观察到滚轮反转/缩放与中键粘贴；通过隐藏的 `tray_icon_app` 窗口触发左键恢复、右键自定义菜单的快捷控制与“退出”，并确认退出会终止进程。
 
 还没有自动化的 GUI 截图/点击回归测试；欢迎贡献不依赖真实用户桌面的 GPUI headless 测试方案（GPUI Kit 提供 `test-support` 和 `driver` 特性可供借鉴）。

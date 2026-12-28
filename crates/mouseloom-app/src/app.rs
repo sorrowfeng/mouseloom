@@ -1,7 +1,9 @@
 //! Mouseloom application state, state transitions, dialogs, keyboard actions
 //! and the window shell. Visual composition lives in `views/*` and `ui.rs`.
 
+use std::cell::Cell;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::time::Duration;
 
 use gpui_kit::assets::IconName;
@@ -16,11 +18,11 @@ use mouseloom_core::{
     ActionCategory, AppProfile, ButtonAction, ButtonSource, Config, MAX_SCROLL_SPEED,
     MIN_SCROLL_SPEED, MouseSettings, save_config,
 };
-use tray_icon::menu::MenuEvent;
 use tray_icon::{MouseButton, MouseButtonState, TrayIconEvent};
 
 use crate::backend::{self, EngineHandle, RunningApp};
 use crate::icons::AppIcon;
+use crate::tray_menu::TrayMenu;
 use crate::ui;
 use crate::views;
 
@@ -38,7 +40,8 @@ actions!(
         GoButtons,
         GoProfiles,
         GoSettings,
-        AddProfile
+        AddProfile,
+        CloseTrayMenu
     ]
 );
 
@@ -133,13 +136,6 @@ pub(crate) enum EngineSlot {
     Failed(String),
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum TrayCommand {
-    Show,
-    Minimize,
-    Quit,
-}
-
 pub struct MouseloomApp {
     pub(crate) page: Page,
     pub(crate) config: Config,
@@ -153,8 +149,10 @@ pub struct MouseloomApp {
     pub(crate) startup_notice: Option<String>,
     pub(crate) dark: bool,
     pub(crate) sidebar_collapsed: bool,
-    /// Owns the notification-area icon and keeps its popup menu alive.
+    /// Owns the notification-area icon.
     _tray: Option<crate::tray::Tray>,
+    /// Handle used by tray quick actions to hide or reveal the main window.
+    main_window: AnyWindowHandle,
     root_focus: FocusHandle,
 }
 
@@ -194,6 +192,7 @@ impl MouseloomApp {
             dark: false,
             sidebar_collapsed: false,
             _tray: tray,
+            main_window: window.window_handle(),
             root_focus,
         };
         app.start_foreground_monitor(cx);
@@ -203,7 +202,7 @@ impl MouseloomApp {
         let weak = cx.entity().downgrade();
         window.on_window_should_close(&*cx, move |window, cx| {
             // Never let the native close button destroy the window outright:
-            // the user gets an explicit choice between staying in the taskbar
+            // the user gets an explicit choice between hiding to the tray
             // with the mouse engine running, or quitting for real.
             let _ = weak.update(cx, |app, cx| app.handle_close_request(window, cx));
             false
@@ -234,51 +233,117 @@ impl MouseloomApp {
 
     fn start_tray_monitor(&mut self, window: &Window, cx: &mut Context<Self>) {
         let window_handle = window.window_handle();
-        cx.spawn(async move |_this, cx| {
+        let menu_open = Rc::new(Cell::new(false));
+        cx.spawn(async move |this, cx| {
+            let mut menu_handle: Option<WindowHandle<TrayMenu>> = None;
             loop {
                 cx.background_executor()
                     .timer(Duration::from_millis(80))
                     .await;
-                let mut command = None;
+                let mut show_requested = false;
+                let mut menu_anchor = None;
 
                 while let Ok(event) = TrayIconEvent::receiver().try_recv() {
-                    if matches!(
-                        event,
+                    match event {
                         TrayIconEvent::Click {
                             button: MouseButton::Left,
                             button_state: MouseButtonState::Up,
                             ..
-                        } | TrayIconEvent::DoubleClick {
+                        }
+                        | TrayIconEvent::DoubleClick {
                             button: MouseButton::Left,
                             ..
+                        } => show_requested = true,
+                        TrayIconEvent::Click {
+                            button: MouseButton::Right,
+                            button_state: MouseButtonState::Up,
+                            rect,
+                            position,
+                            ..
+                        } => {
+                            if rect.size.width > 0 && rect.size.height > 0 {
+                                menu_anchor = Some((
+                                    rect.position.x,
+                                    rect.position.y,
+                                    rect.size.width as f64,
+                                    rect.size.height as f64,
+                                ));
+                            } else {
+                                menu_anchor = Some((position.x, position.y, 0.0, 0.0));
+                            }
                         }
-                    ) {
-                        command = Some(TrayCommand::Show);
-                        break;
+                        _ => {}
                     }
                 }
 
-                while let Ok(event) = MenuEvent::receiver().try_recv() {
-                    command = match event.id().0.as_str() {
-                        crate::tray::MENU_SHOW => Some(TrayCommand::Show),
-                        crate::tray::MENU_MINIMIZE => Some(TrayCommand::Minimize),
-                        crate::tray::MENU_QUIT => Some(TrayCommand::Quit),
-                        _ => command,
-                    };
+                if show_requested {
+                    if menu_open.get() {
+                        if let Some(handle) = menu_handle.take() {
+                            let _ = handle.update(cx, |_, window, _| window.remove_window());
+                        }
+                        menu_open.set(false);
+                    }
+                    let _ = window_handle
+                        .update(cx, |_, window, _| crate::tray::show_main_window(window));
+                    continue;
                 }
 
-                match command {
-                    Some(TrayCommand::Show) => {
-                        let _ = window_handle.update(cx, |_, window, _| window.activate_window());
+                let Some((anchor_x, anchor_y, anchor_width, anchor_height)) = menu_anchor else {
+                    continue;
+                };
+
+                if menu_open.get() {
+                    // Right-clicking the tray icon again toggles the popup
+                    // closed, just like a conventional context menu.
+                    if let Some(handle) = menu_handle.take() {
+                        let _ = handle.update(cx, |_, window, _| window.remove_window());
                     }
-                    Some(TrayCommand::Minimize) => {
-                        let _ = window_handle.update(cx, |_, window, _| window.minimize_window());
+                    menu_open.set(false);
+                    continue;
+                }
+
+                let Some(app) = this.upgrade() else {
+                    break;
+                };
+                let scale_factor = window_handle
+                    .update(cx, |_, window, _| window.scale_factor())
+                    .unwrap_or(1.0);
+                let window_options = WindowOptions {
+                    window_bounds: Some(crate::tray::tray_menu_bounds(
+                        anchor_x,
+                        anchor_y,
+                        anchor_width,
+                        anchor_height,
+                        scale_factor,
+                    )),
+                    titlebar: None,
+                    focus: true,
+                    show: true,
+                    kind: WindowKind::PopUp,
+                    is_movable: false,
+                    is_resizable: false,
+                    is_minimizable: false,
+                    window_background: WindowBackgroundAppearance::Transparent,
+                    ..WindowOptions::default()
+                };
+                let flag = menu_open.clone();
+                let app_for_menu = app.clone();
+                let opened = cx
+                    .open_window(window_options, move |window, cx| {
+                        window.set_window_title("Mouseloom 托盘菜单");
+                        cx.new(|cx| TrayMenu::new(app_for_menu, flag, window, cx))
+                    })
+                    .await;
+                match opened {
+                    Ok(handle) => {
+                        menu_open.set(true);
+                        let _ = handle.update(cx, |_, window, _| window.activate_window());
+                        menu_handle = Some(handle);
                     }
-                    Some(TrayCommand::Quit) => {
-                        cx.update(|cx| cx.quit());
-                        break;
+                    Err(error) => {
+                        menu_open.set(false);
+                        eprintln!("Mouseloom：无法打开托盘菜单：{error}");
                     }
-                    None => {}
                 }
             }
         })
@@ -304,10 +369,10 @@ impl MouseloomApp {
                     v_flex()
                         .gap_2()
                         .child(div().text_sm().text_color(theme.muted_foreground).child(
-                            "最小化到任务栏后，鼠标规则会在后台继续生效，任务栏按钮也会保留。",
+                            "最小化到托盘后，主窗口会隐藏，鼠标规则会在后台继续生效。",
                         ))
                         .child(div().text_sm().text_color(theme.muted_foreground).child(
-                            "需要重新打开或彻底退出时，可以右键任务栏通知区域的 Mouseloom 图标。",
+                            "需要重新打开或彻底退出时，可以点击或右键任务栏通知区域的 Mouseloom 图标。",
                         )),
                 )
                 .footer(
@@ -332,10 +397,10 @@ impl MouseloomApp {
                         .child(
                             Button::new("mouseloom-close-minimize")
                                 .primary()
-                                .label("最小化到任务栏")
+                                .label("最小化到托盘")
                                 .on_click(|_, window, cx| {
                                     window.close_dialog(cx);
-                                    window.minimize_window();
+                                    crate::tray::hide_main_window(window);
                                 }),
                         ),
                 )
@@ -511,6 +576,39 @@ impl MouseloomApp {
         self.set_scroll_speed(next, cx);
     }
 
+    // Tray quick controls deliberately target the global settings even while
+    // the visible editor is pointed at a per-app profile.
+    pub(crate) fn set_global_reverse_vertical(&mut self, value: bool, cx: &mut Context<Self>) {
+        self.config.settings.scrolling.reverse_vertical = value;
+        self.commit(cx);
+    }
+
+    pub(crate) fn set_global_reverse_horizontal(&mut self, value: bool, cx: &mut Context<Self>) {
+        self.config.settings.scrolling.reverse_horizontal = value;
+        self.commit(cx);
+    }
+
+    pub(crate) fn set_global_scroll_speed(&mut self, speed: f32, cx: &mut Context<Self>) {
+        self.config.settings.scrolling.speed = speed;
+        self.commit(cx);
+    }
+
+    pub(crate) fn show_main_window(&mut self, page: Option<Page>, cx: &mut Context<Self>) {
+        if let Some(page) = page {
+            self.page = page;
+        }
+        let _ = self
+            .main_window
+            .update(cx, |_, window, _| crate::tray::show_main_window(window));
+        cx.notify();
+    }
+
+    pub(crate) fn hide_main_window(&mut self, cx: &mut Context<Self>) {
+        let _ = self
+            .main_window
+            .update(cx, |_, window, _| crate::tray::hide_main_window(window));
+    }
+
     pub(crate) fn choose_action(
         &mut self,
         source: ButtonSource,
@@ -584,7 +682,7 @@ impl MouseloomApp {
                 self.autostart_error = None;
                 window.push_notification(
                     if desired {
-                        "已开启随 Windows 启动。登录后会以最小化窗口就绪。"
+                        "已开启随 Windows 启动。登录后会隐藏到任务栏通知区域就绪。"
                     } else {
                         "已关闭随 Windows 启动。"
                     },
